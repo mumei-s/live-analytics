@@ -1,5 +1,6 @@
 import {preferred,services} from './profile.js';
 import {uid, validate} from './data.js';
+import {netaInbox,netaLog,netaTime,discardNeta} from './neta.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -143,6 +144,7 @@ export function editor(el,{rows,row,commit,go}) {
         <button type="button" data-apply-log class="primary">ログを反映</button>
         <p class="muted">反映後に「配信を保存」を押すと端末に残ります。</p>
       </div>
+      <section class="neta-editor" data-neta-inbox hidden></section>
       <div data-logs></div>
       <div class="en-line en-stay"><span data-log-status class="muted" role="status"></span><button type="button" data-stay>配信を保存して続ける</button></div>
     </section>
@@ -223,7 +225,39 @@ export function editor(el,{rows,row,commit,go}) {
       <button type="button" data-page="1" ${logPage+1>=pages?'disabled':''}>次へ</button></div>` : '');
     $('[data-log-status]').textContent = `${logs.length} 件${dirty?'・未保存':''}`;
   }
-  updateTime(); updateUnit(); renderLogs();
+  function renderNetaInbox(){
+    const host=$('[data-neta-inbox]'),p=netaInbox(rows,logs);
+    if(p.unavailable){host.hidden=false;host.textContent='ネタ使用履歴を開けませんでした。';return}
+    host.hidden=!p.items.length&&!p.invalid;
+    if(host.hidden){host.innerHTML='';return}
+    const eligible=p.items.filter(r=>!!netaLog(r,val('start'),val('end')));
+    const visible=p.items.slice(0,100);
+    host.innerHTML=`<div class="en-line"><h3>ネタメーカーからの使用履歴</h3><span class="muted">${p.items.length}件</span></div>
+    <p class="muted">この配信で使ったネタを選び、実際の時刻でログに追加。対象外の時刻は開始・終了日時を確認してください。${p.invalid?' 読込エラー '+p.invalid+'件。':''}</p>
+    ${visible.map(r=>{const log=netaLog(r,val('start'),val('end'));return `<div class="neta-inbox-row"><label><input type="checkbox" value="${esc(r.id)}" data-neta-check ${log?'checked':'disabled'}><span><b>${esc(r.kind)} · ${esc(r.type)}</b><small>${esc(netaTime(r.at))} JST${log?' · ＋'+elapsed(log.sec):' · 対象時間外'}</small><small>${esc(r.topic)}</small></span></label><button type="button" data-neta-discard="${esc(r.id)}" class="danger">削除</button></div>`}).join('')}
+    ${p.items.length>visible.length?'<p class="muted">最初の100件を表示。反映・整理すると次が表示されます。</p>':''}
+    <button type="button" class="primary" data-neta-apply ${eligible.some(r=>visible.includes(r))?'':'disabled'}>選んだネタをログに反映</button><p class="minor" role="status" data-neta-result></p>`;
+    const apply=host.querySelector('[data-neta-apply]');
+    apply.onclick=()=>{
+      const ids=new Set([...host.querySelectorAll('[data-neta-check]:checked')].map(b=>b.value));
+      const now=netaInbox(rows,logs);let added=0;
+      for(const r of now.items){if(!ids.has(r.id))continue;const log=netaLog(r,val('start'),val('end'));if(!log)continue;
+        const errors=validate({id,start:val('start'),end:val('end'),unit:val('unit'),logs:[log]});
+        if(errors.length)continue;
+        logs.push(log);added++
+      }
+      if(added){dirty=true;logs.sort((a,b)=>a.sec-b.sec);logPage=Math.max(0,Math.floor((logs.length-1)/20));renderLogs();renderNetaInbox();}
+      const msg=host.querySelector('[data-neta-result]');
+      if(msg)msg.textContent=added?added+'件を反映。配信を保存すると確定します。':'反映できるネタを選択してください。';
+      if(added&&!msg)$('[data-log-status]').textContent=logs.length+'件・ネタ'+added+'件反映・未保存';
+    };
+    host.querySelectorAll('[data-neta-discard]').forEach(b=>b.onclick=()=>{
+      if(!confirm('この未反映のネタ使用履歴を削除しますか？'))return;
+      try{discardNeta(b.dataset.netaDiscard);renderNetaInbox()}catch{const m=host.querySelector('[data-neta-result]');if(m)m.textContent='削除できませんでした。'}
+    });
+  }
+  el.refreshNeta=renderNetaInbox;
+  updateTime(); updateUnit(); renderLogs(); renderNetaInbox();
   if ($('[data-reuse]')) {
     field('template').onchange = () => {
       $('[data-reuse]').innerHTML = icon('copy')+(val('template')==='0'?'前回':'選択した配信')+'の設定を使う';
@@ -241,18 +275,19 @@ export function editor(el,{rows,row,commit,go}) {
   }
   form.onsubmit = e => e.preventDefault();
   form.oninput = e => {
-    if (e.target===field('template')) return;
+    if (e.target===field('template') || e.target.hasAttribute('data-neta-check')) return;
     if (logForm.contains(e.target)) pending=true;
     else dirty=true;
     e.target.removeAttribute('aria-invalid');
     if (['start','end','logSec'].includes(e.target.name)) updateTime();
+    if(['start','end'].includes(e.target.name))renderNetaInbox();
     if (e.target.name==='app') updateTip();
     if (e.target.name==='unit') updateUnit();
   };
   field('unit').onchange=renderLogs;
   form.querySelectorAll('[data-now]').forEach(b=> b.onclick=()=>{
     field(b.dataset.now).value=jst(Date.now());
-    dirty=true; updateTime();
+    dirty=true; updateTime();renderNetaInbox();
   });
   function closeDraft() {
     editing=null; pending=false; logForm.hidden=true;
@@ -317,7 +352,7 @@ export function editor(el,{rows,row,commit,go}) {
       if (!confirm(`＋${elapsed(log.sec)} のログを削除しますか？`)) return;
       if (log===editing) closeDraft();
       logs.splice(+b.dataset.deleteLog,1);
-      dirty=true; renderLogs();
+      dirty=true; renderLogs();renderNetaInbox();
     }
     if (b.hasAttribute('data-page')) {
       logPage+=+b.dataset.page;
