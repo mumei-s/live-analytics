@@ -1,6 +1,14 @@
 import {esc,fmt,dateLabel,metricNames,unitName,units,unitMetric,metricOptions,icon,watchWidth} from './ui.js';
 import {metric} from './metrics.js';
 
+// Keep metric colors consistent across cards, SVG, distributions and canvas.
+const audienceKeys = new Set(['views','unique','uniqueMean','peak','avg','fresh','repeat','newShare','repeatShare',
+ 'watchMinutes','avgSeconds','impressions','clicks','retentionStart','retentionEnd','ctr','retention']);
+const followKeys = new Set(['follows','conversion','followRate']);
+const supportKeys = new Set(['gifts','amount','received','giftRate','incomeRate','gifters','gifterRate']);
+const metricTone = key => audienceKeys.has(key)?'blue':followKeys.has(key)?'green':supportKeys.has(key)?'warn':'pink';
+export const metricColor = key => 'var(--'+metricTone(key)+')';
+
 const price=(n,k,u)=>n==null?'未入力・分析不可':fmt(n)+' '+esc(unitName(k,u));
 const short=n=>n>=1e8?fmt(n/1e8)+'億':n>=1e4?fmt(n/1e4)+'万':fmt(n);
 const nice=n=>{
@@ -31,6 +39,7 @@ export function trend(el,{rows,initial='unique',openRow}){
  let data;
  function change(){
   key=$('select').value;
+  el.style.setProperty('--metric',metricColor(key));
   data=rows.map(r=>metric(r,key));
   const disabled=unitMetric(key)&&unitList.length>1;
   plot.hidden=disabled||!data.some(n=>n!=null);
@@ -61,7 +70,7 @@ export function trend(el,{rows,initial='unique',openRow}){
   const soloDay=rows[start].start.slice(0,10)===rows[last-1].start.slice(0,10);
   legend.innerHTML=`<span><i class="dot"></i>${esc(unitName(key,u))} · 有効 ${count}/${n}配信</span><span>開始${soloDay?'時刻':'日'}順</span>`;
   const labels=Math.min(n,Math.max(2,Math.floor(w/85)));
-  let svg=`<defs><linearGradient id="fade" x2="0" y2="1"><stop offset="0%" stop-color="var(--pink)" stop-opacity=".27"/><stop offset="100%" stop-color="var(--pink)" stop-opacity=".015"/></linearGradient></defs>`;
+  let svg=`<defs><linearGradient id="fade" x2="0" y2="1"><stop offset="0%" stop-color="var(--metric)" stop-opacity=".27"/><stop offset="100%" stop-color="var(--metric)" stop-opacity=".015"/></linearGradient></defs>`;
   for(const v of ticks(hi,hi<4&&Number.isInteger(hi)?hi:4)){
    svg+=`<path d="M${left} ${y(v)}H${right}" stroke="var(--border)" stroke-dasharray="3 4"/>`+xyText(left-7,y(v)+4,short(v),'end')
   }
@@ -76,7 +85,7 @@ export function trend(el,{rows,initial='unique',openRow}){
      if(!path)a=i;
      path+=(path?' L':'M')+x(i)+' '+y(vals[i]);
     }else if(path){
-     svg+=`<path d="${path} V${bottom} H${x(a)} Z" fill="url(#fade)"/><path d="${path}" fill="none" stroke="var(--pink)" stroke-width="2.5" stroke-linejoin="round"/>`;
+     svg+=`<path d="${path} V${bottom} H${x(a)} Z" fill="url(#fade)"/><path d="${path}" fill="none" stroke="var(--metric)" stroke-width="2.5" stroke-linejoin="round"/>`;
      path='';
     }
    }
@@ -84,12 +93,12 @@ export function trend(el,{rows,initial='unique',openRow}){
   vals.forEach((v,i)=>{
    if(v==null)return;
    const bw=Math.max(3,Math.min(25,scale*.58));
-   svg+=bars?`<rect x="${x(i)-bw/2}" y="${y(v)-.5}" width="${bw}" height="${Math.max(1,bottom-y(v))}" rx="${Math.min(3,bw/4)}" fill="var(--pink)" opacity="${i+start===index?1:.8}"/>`:
-    `<circle cx="${x(i)}" cy="${y(v)}" r="${scale<12?2.6:3.8}" fill="var(--pink)" stroke="var(--panel)" stroke-width="1.3"/>`
+   svg+=bars?`<rect x="${x(i)-bw/2}" y="${y(v)-.5}" width="${bw}" height="${Math.max(1,bottom-y(v))}" rx="${Math.min(3,bw/4)}" fill="var(--metric)" opacity="${i+start===index?1:.8}"/>`:
+    `<circle cx="${x(i)}" cy="${y(v)}" r="${scale<12?2.6:3.8}" fill="var(--metric)" stroke="var(--panel)" stroke-width="1.3"/>`
   });
   const s=index-start;
   svg+=`<path d="M${x(s)} ${top}V${bottom}" stroke="var(--muted)" stroke-dasharray="3 3"/>`;
-  if(vals[s]!=null)svg+=`<circle cx="${x(s)}" cy="${y(vals[s])}" r="5" fill="var(--panel)" stroke="var(--pink)" stroke-width="3"/>`;
+  if(vals[s]!=null)svg+=`<circle cx="${x(s)}" cy="${y(vals[s])}" r="5" fill="var(--panel)" stroke="var(--metric)" stroke-width="3"/>`;
   plot.innerHTML=`<svg width="100%" viewBox="0 0 ${w} ${h}" aria-hidden="true">${svg}</svg>`;
   geometry={w,left,scale};
   pager.innerHTML=rows.length<=size?'':`<button ${start===0?'disabled':''}>‹ 前の区間</button><span>${start+1}–${last} / ${rows.length}</span><button ${last===rows.length?'disabled':''}>次の区間 ›</button>`;
@@ -134,9 +143,12 @@ export function scatter(el,{rows,openRow}){
   c.textAlign='center';
   for(const t of ticks(hiX,3))c.fillText(short(t),x(t),h-10);
   function point(p,r){c.beginPath();c.arc(x(p.x),y(p.y),r,0,2*Math.PI);c.fill()}
-  c.fillStyle=color('blue');c.globalAlpha=.62;
+  c.fillStyle=color(metricTone('follows'));c.globalAlpha=.62;
   for(const p of pairs)point(p,4);
-  c.fillStyle=color('pink');c.globalAlpha=1;point(pairs[index],6);
+  c.globalAlpha=1;
+  c.fillStyle=color('text');point(pairs[index],7);
+  c.fillStyle=color('panel');point(pairs[index],5.5);
+  c.fillStyle=color(metricTone('follows'));point(pairs[index],4);
   select.value=String(index)
  }
  select.innerHTML=pairs.map(({row,x,y},i)=>`<option value="${i}">${dateLabel(row.start).slice(5)} · ${fmt(x)}時間 / ${fmt(y)}人</option>`).join('');

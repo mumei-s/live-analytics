@@ -2,7 +2,7 @@ import {servicePanel} from './profile.js';
 import {metric,summary,stats,byUnit,groups,filter,previous,range,insights} from './metrics.js';
 import {fmt,esc,opt,today,dateLabel,metricNames as names,unitName,metricOptions,unitMetric,units,days,dialog,icon,pad} from './ui.js';
 import {exportSummaryCSV,exportCSV} from './data.js';
-import {trend,scatter} from './charts.js';
+import {trend,scatter,metricColor} from './charts.js';
 import {heat} from './heat.js';
 import {replay} from './replay.js';
 
@@ -50,7 +50,7 @@ function welcome(el,toggle){
  <div class="line"><button class="primary" data-go="new">${icon('plus')}配信を記録</button>
  <button data-go="manage">CSV取込・復元</button></div></div></section>
  <button class="tour panel" id="demo"><span class="demoico">${icon('dash')}</span><span>デモで分析画面を見る<small>架空の配信データで試せます。実績には入りません。</small></span>${icon('arrow')}</button>
- <div class="guidegrid">${[['trend','企画と時間帯','曜日や開始時刻、企画別にフォロー効率を比較。'],['users','新規とリピーター','配信ごとの視聴者の内訳や転換率を確認。'],['gift','ギフトと収益','単位別のギフト額と、確定した受取額を別々に集計。']].map(([i,t,p])=>`<section class="panel">${icon(i)}<h3>${t}</h3><p class="muted">${p}</p></section>`).join('')}</div>
+ <div class="guidegrid">${[['trend','followRate','企画と時間帯','曜日や開始時刻、企画別にフォロー効率を比較。'],['users','unique','新規とリピーター','配信ごとの視聴者の内訳や転換率を確認。'],['gift','gifts','ギフトと収益','単位別のギフト額と、確定した受取額を別々に集計。']].map(([i,k,t,p])=>`<section class="panel" style="--metric:${metricColor(k)}">${icon(i)}<h3>${t}</h3><p class="muted">${p}</p></section>`).join('')}</div>
  <p class="muted privacy">手入力・CSV専用。記録はこのブラウザに保存されます。端末を替える前に「データ」でJSONを保存してください。</p>`;
  servicePanel(el.querySelector('#firstapp'));
  el.querySelector('#demo').onclick=toggle;
@@ -86,7 +86,7 @@ function cards(keys,ctx){
  const {cur,prev,rows,unit,prior}=ctx;
  return `<div class="kpis">${keys.map(k=>{
   const v=cur[k],value=v.value;
-  return `<div class="kpi panel"><div>${icon(glyph[k]||'trend')}${names[k]}</div><strong>${fmt(value)}<small>${value===null?'':esc(unitName(k,unit))}</small></strong>
+  return `<div class="kpi panel" style="--metric:${metricColor(k)}"><div>${icon(glyph[k]||'trend')}${names[k]}</div><strong>${fmt(value)}<small>${value===null?'':esc(unitName(k,unit))}</small></strong>
   <div class="qual">${v.n<rows.length||value==null?'有効 '+v.n+'/'+rows.length+'配信':prior&&prev[k].n&&prev[k].n===prev.count.value?'前期比 '+delta(value,prev[k].value,k,unit):'有効 '+v.n+'配信'}</div></div>`
  }).join('')}</div>`
 }
@@ -115,7 +115,7 @@ function deeper(ctx){
  return `<section class="panel deeper"><h2>視聴の開始・継続・参加</h2><p class="muted">配信後の「詳細分析の項目」で、公式の集計値を入力すると表示されます。</p>
  ${show?rates.map(k=>{
   const {value,n}=totals[k];
-  return `<div class="rate"><div class="between"><b>${names[k]}</b><span>${value==null?'分析不可・未入力':fmt(value)+'%'}</span></div>
+  return `<div class="rate" style="--metric:${metricColor(k)}"><div class="between"><b>${names[k]}</b><span>${value==null?'分析不可・未入力':fmt(value)+'%'}</span></div>
    ${value!=null?`<div class="bar"><i style="width:${Math.min(100,value)}%"></i></div>`:''}
    <small>有効 ${n}/${ctx.rows.length}配信</small></div>`
  }).join('')+'<div class="between">'+['watchMinutes','avgSeconds'].map(k=>`<div><small>${names[k]}</small><h3>${fmt(totals[k].value)} ${unitName(k)}</h3><small>有効 ${totals[k].n}件</small></div>`).join('')+'</div>':'<p class="no-value">分析不可・未入力</p>'}
@@ -136,6 +136,7 @@ function comparisonGroup(el,ctx,openRow,state){
  function show(){
   const k=selector.value,g=group.value;
   state.key=k;state.group=g;
+  body.style.setProperty('--metric',metricColor(k));
   if(unitMetric(k)&&units(ctx.rows).length>1){body.innerHTML='<p class="no-value">ギフトの単位を1つに絞ってください。</p>';return}
   const sets=[...groups(ctx.rows,g)].map(([name,rows])=>({name:g==='slot'?name+'〜'+(+name+2)+'時台':name||'未入力',rows,s:stats(rows,k),m:summary(rows)[k]})).sort((a,b)=>(b.m.value??-1)-(a.m.value??-1));
   const max=sets.reduce((a,x)=>Math.max(a,x.m.value||0),1e-9);
@@ -165,7 +166,7 @@ function comparisonGroup(el,ctx,openRow,state){
 }
 function money(ctx){
  const prices=byUnit(ctx.rows);
- return `<section class="panel money"><h2>単位別ギフト</h2><p class="muted">確定受取額は円で集計。ギフト額は実際の利益を示しません。</p>
+ return `<section class="panel money" style="--metric:${metricColor('amount')}"><h2>単位別ギフト</h2><p class="muted">確定受取額は円で集計。ギフト額は実際の利益を示しません。</p>
  ${prices.length?prices.map(b=>`<div class="unitrow"><h3>${esc(b.unit)}</h3><div class="between">${['gifts','amount','giftRate'].map(k=>`<span><small>${names[k]}</small><b>${fmt(b[k].value)} ${esc(unitName(k,b.unit))}</b><small>有効 ${b[k].n}件</small></span>`).join('')}</div></div>`).join(''):'<p class="no-value">ギフト単位が未入力です。</p>'}
  ${ctx.rows.some(r=>!r.unit&&r.gifts!=null)?'<p class="minor">単位未入力のギフト件数は上部の件数のみに含めています。</p>':''}</section>`
 }
@@ -179,7 +180,7 @@ function selectSession(el,ctx,id,go,demo){
  }
  select.onchange=show;show()
 }
-export function dashboard(el,{rows:source,demo,toggle,go,ready}){
+export function dashboard(el,{rows:source,demo,toggle,go,ready,onSummary}){
  if(!demo&&!source.length){welcome(el,toggle);if(!ready)el.querySelectorAll('[data-go]').forEach(b=>b.disabled=true);return}
  const all=(demo?demos():[...source]).sort((a,b)=>a.start.localeCompare(b.start));
  let p='30',period=dateRange('30'),q=emptyFilters(),tab=0,dispose=[],selected;
@@ -195,6 +196,11 @@ export function dashboard(el,{rows:source,demo,toggle,go,ready}){
   const rows=filter(all,{...q,...period}).filter(r=>period.to!==today()||r.start.slice(0,10)!==today()||r.start.slice(11)<=until);
   const oldRows=prior?filter(all,{...q,...prior}).filter(r=>period.to!==today()||r.start.slice(0,10)!==prior.to||r.start.slice(11)<=until):[];
   const cur=summary(rows),prev=summary(oldRows);
+  if(!demo)onSummary?.(rows.length?{
+   period:span(period),filtered:Object.values(q).some(Boolean),
+   app:rows[0].app&&rows.every(r=>r.app===rows[0].app)?rows[0].app:'',
+   count:cur.count,unique:cur.unique,follows:cur.follows
+  }:null);
   const ctx={rows,oldRows,cur,prev,period,prior,unit:units(rows)[0]||'',oldUnit:units(oldRows)[0]||''};
   const active=Object.entries(q).filter(([,v])=>v!=='');
   el.innerHTML=`<div class="titlebar"><h1>配信ダッシュボード</h1>${demo?'<button id="toggle">デモを終了</button>':`<button class="primary" data-go="new">${icon('plus')}配信を記録</button>`}</div>

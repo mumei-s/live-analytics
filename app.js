@@ -1,3 +1,5 @@
+import {initThemes} from './themes.js';
+import {shareDialog} from './sharing.js';
 import {servicePanel,forgetService} from './profile.js';
 import {load,save,isAppleMobile} from './data.js';
 import {editor,historyList} from './entry.js';
@@ -9,10 +11,16 @@ import {icon,esc,dialog,definitions} from './ui.js';
 const $=id=>document.getElementById(id);
 const nav=[['dash','分析'],['new','記録'],['history','履歴'],['manage','データ']];
 $('nav').innerHTML=nav.map(([k,t])=>`<button data-go="${k}">${icon(k)}${t}</button>`).join('');
-$('theme').innerHTML=icon('theme');
+$('theme').innerHTML='<svg class="ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 13C3 5 10 1 17 4c6 2 6 10 1 10h-3c-2 0-2 2-1 3.3 1.3 2-.2 4-2.6 3.7C6.5 21 3 17.7 3 13Z" stroke="currentColor" stroke-width="1.6"/><circle cx="7.8" cy="14.5" r="1.65" fill="var(--warn)"/><circle cx="8.6" cy="9.8" r="1.65" fill="var(--green)"/><circle cx="13" cy="7.6" r="1.65" fill="var(--blue)"/><circle cx="17.2" cy="9.45" r="1.65" fill="var(--pink)"/></svg>';
+let snapshot=null;
+$('share').innerHTML=icon('share')+'<span>共有</span>';
+$('share').onclick=()=>shareDialog({snapshot,demo,current});
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-notice]'))shareDialog({mode:'notice',snapshot,demo,current})
+});
 const apple=isAppleMobile();
 if(apple)document.documentElement.classList.add('apple');
-$('home').innerHTML=apple?icon('share')+'<span>ホームに追加</span>':icon('home');
+$('home').innerHTML=icon('install')+'<span>ホームに追加</span>';
 function displayMode(){
  const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
  $('home').hidden=standalone;
@@ -40,17 +48,7 @@ $('home').onclick=async()=>{
  <dt>パソコン</dt><dd>アドレスバーのインストールアイコン、またはブラウザのメニューを確認してください。</dd>
  <dt>端末内の記録</dt><dd>ブラウザや起動方法を変えると、保存場所が変わることがあります。先に「データ」でJSONを保存してください。</dd></dl>`)
 };
-const themes={night:'ブラック × ピンク',soft:'低輝度ローズ',ocean:'ミッドナイトブルー'};
-function setTheme(k){
- document.documentElement.dataset.theme=k;
- document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).getPropertyValue('--bg').trim();
- try{localStorage.setItem('live-analytics:theme',k)}catch{}
-}
-try{setTheme(localStorage.getItem('live-analytics:theme')||'night')}catch{}
-$('theme').onclick=()=>{
- let c=dialog('表示テーマ',`<div class="theme-options">${Object.entries(themes).map(([k,v])=>`<button data-theme="${k}"><i></i>${v}${document.documentElement.dataset.theme===k?'　✓':''}</button>`).join('')}</div>`);
- c.querySelectorAll('button').forEach(b=>b.onclick=()=>{setTheme(b.dataset.theme);$('dialog').close()})
-};
+initThemes();
 let timer;
 export function toast(msg){
  clearTimeout(timer);$('toast').textContent=msg;$('toast').hidden=false;
@@ -79,7 +77,7 @@ function go(name='dash',id){
  cleanup?.();cleanup=null;
  $('dialog').close();
  if(name!=='dash')demo=false;
- current=name;
+ current=name;snapshot=null;
  const row=rows.find(r=>r.id===id);
  const active=name==='edit'?'new':name==='replay'?'history':name;
  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===active?'page':'false'));
@@ -90,7 +88,7 @@ function go(name='dash',id){
  else if(name==='history')historyList(view,ctx);
  else if(name==='manage')showManage();
  else if(name==='replay'&&row)replay(view,ctx);
- else cleanup=dashboard(view,{...ctx,toggle:()=>{demo=!demo;go()},ready});
+ else cleanup=dashboard(view,{...ctx,toggle:()=>{demo=!demo;go()},ready,onSummary:value=>{snapshot=value}});
  window.scrollTo(0,0)
 }
 document.addEventListener('click',e=>{

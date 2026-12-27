@@ -1,8 +1,8 @@
 // Restrict every cache operation and fetch to this application.
 const root = self.registration.scope;
 const family = 'live-analytics::'+root+'::';
-const version = family+'1.0.1';
-const assets = ['./','app.js','profile.js','style.css','entry.js','entry.css','metrics.js','data.js',
+const version = family+'1.1.0';
+const assets = ['./','app.js','themes.js','themes.css','sharing.js','sharing.css','card.js','profile.js','style.css','entry.js','entry.css','metrics.js','data.js',
   'manage.js','manage.css','heat.js','heat.css','replay.js','replay.css','charts.js','dashboard.js','ui.js','manifest.webmanifest',
   'apple-touch-icon.png','icon-192.png','icon-512.png','logo.svg'].map(v=>new URL(v,root).href);
 self.addEventListener('install', e=>e.waitUntil((async()=>{
