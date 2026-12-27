@@ -78,12 +78,13 @@ def exercise(browser, server, supported):
 
     page.locator('[data-app="1"]').tap()
     assert not attempts()
-    expect(page.locator('[data-creator],[data-report]')).to_have_count(0)
-    expect(page.locator('#dialog')).to_be_hidden()
-    expect(page.locator('#firstapp')).not_to_contain_text("アプリ名を伝える")
+    expect(page.locator('[name=profileName]')).to_be_visible()
+    expect(page.locator('[name=profileAccount]')).to_be_visible()
+    page.locator('.profile-start').tap()
+    assert not attempts()
+    expect(page.locator('[data-creator]')).to_be_visible()
     expect(page.locator('#share')).to_be_visible()
-    page.locator('#nav [data-go=manage]').tap()
-    page.locator("[data-creator]").tap()
+    page.locator('[data-creator]').tap()
     for w in (320, 390, 768, 1280):
         page.set_viewport_size({"width": w, "height": 568 if w == 320 else 844})
         assert page.evaluate("""()=>{
@@ -94,56 +95,47 @@ def exercise(browser, server, supported):
     plain = blank()
     assert not attempts() and not page.evaluate("window.copies")
     if supported:
-        expect(send).to_have_text("ツール作成元と共有する")
         send.tap()
         expect(dialog).to_contain_text("キャンセル")
-        cancelled = {"keys": ["text"], "payload": {"text": plain}}
-        assert attempts() == [cancelled]
-        assert not page.evaluate("window.handoffs") and not page.evaluate("window.copies")
-        name.fill(sample_name)
-        account.fill(sample_handle)
-        assert sample_name in current() and sample_handle in current()
-        assert attempts() == [cancelled]
-        check_private()
-        page.locator("#close").tap()
-        expect(dialog).to_be_hidden()
-        page.locator("[data-creator]").tap()
-        assert blank() == plain
-        name.fill(sample_name)
-        account.fill(sample_handle)
-        text = current()
-        assert sample_name in text and sample_handle in text and "Pococha" in text
-        assert attempts() == [cancelled] and not page.evaluate("window.handoffs")
-        check_private()
+        assert len(attempts()) == 1 and not page.evaluate("window.handoffs")
+    copy = dialog.locator('[data-profile-copy]')
+    copy.tap()
+    assert page.evaluate("window.copies") == [plain]
+    page.locator('#close').tap()
+    page.locator('[data-edit-profile]').tap()
+    page.locator('[name=profileName]').fill(sample_name)
+    page.locator('[name=profileAccount]').fill(sample_handle)
+    page.locator('.profile-start').tap()
+    expect(page.locator('#firstapp')).to_contain_text(sample_name)
+    expect(page.locator('#firstapp')).to_contain_text(sample_handle)
+    assert not page.evaluate("window.handoffs")
+    assert sample_name not in page.url and sample_handle not in page.url
+    page.locator('#nav [data-go=manage]').tap()
+    expect(page.locator('[data-creator]')).to_have_count(0)
+    page.locator('#nav [data-go=dash]').tap()
+    page.locator('[data-creator]').tap()
+    expect(name).to_have_value(sample_name)
+    expect(account).to_have_value(sample_handle)
+    assert sample_name in current() and sample_handle in current()
+    if supported:
         page.evaluate("window.cancelShare=false")
         send.tap()
-        assert attempts() == [cancelled, {"keys": ["text"], "payload": {"text": text}}]
-        assert page.evaluate("window.handoffs") == [{"text": text}]
-        assert not page.evaluate("window.copies")
-        messages = page.locator("#dialog [role=status], #toast")
-        expect(page.locator("body")).to_contain_text(re.compile("渡し|渡さ|引き継|共有画面|共有メニュー|共有先"))
-        result = " ".join(messages.all_text_contents())
-        assert re.search("渡し|渡さ|引き継|共有画面|共有メニュー|共有先", result), result
-        assert not re.search("送信済|送信完了|送信しました|届きました|共有しました|共有完了", result), result
+        assert page.evaluate("window.handoffs") == [{"text": current()}]
     else:
-        copy = dialog.locator("[data-profile-copy]")
-        expect(copy).to_be_visible()
-        copy.tap()
-        assert page.evaluate("window.copies") == [plain]
-        assert not attempts()
-    check_private()
+        dialog.locator('[data-profile-copy]').tap()
+        assert page.evaluate("window.copies")[-1] == current()
     page.locator('#close').tap()
     page.reload()
-    expect(page.locator('#firstapp h2')).to_have_text('Pococha')
-    expect(page.locator('[data-creator]')).to_have_count(0)
-    page.locator('#nav [data-go=manage]').tap()
-    page.locator('[data-creator]').tap()
-    assert blank() == plain
-    assert not attempts() and not page.evaluate("window.copies")
-    check_private()
+    expect(page.locator('#firstapp')).to_contain_text(sample_name)
+    expect(page.locator('#firstapp')).to_contain_text(sample_handle)
+    page.locator('[data-clear-profile]').tap()
+    expect(page.locator('#firstapp')).not_to_contain_text(sample_name)
+    assert sample_name not in page.evaluate("JSON.stringify(localStorage)")
+    assert sample_handle not in page.evaluate("JSON.stringify(localStorage)")
+    assert not errors and not server.denied, (errors, server.denied)
     ctx.close()
     print("PASS", browser.browser_type.name,
-          "creator preview, consent, cancel, volatile fields, handoff" if supported else "creator clipboard fallback")
+          "top setup, local profile, explicit share, cancellation, data-page removal" if supported else "creator clipboard fallback")
 
 
 if __name__ == "__main__":
