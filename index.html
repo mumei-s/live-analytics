@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0e0e13">
+<meta name="description" content="配信ごとの視聴・フォロー・ギフトを端末内で分析。企画や時間帯を比べ、次の配信に役立てる。">
+<title>LIVE ANALYTICS | 配信分析</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="LIVE ANALYTICS | 配信分析">
+<meta property="og:description" content="視聴者の動き、企画ごとの反応、時間あたりの収益をひとつの画面で。手入力・CSV対応。">
+<meta property="og:url" content="https://mumei-s.github.io/live-analytics/">
+<meta property="og:image" content="https://mumei-s.github.io/live-analytics/share.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="./logo.svg">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./entry.css">
+<link rel="stylesheet" href="./replay.css">
+<link rel="stylesheet" href="./heat.css">
+<link rel="stylesheet" href="./manage.css">
+</head>
+<body>
+<header class="mast"><div class="shell mastrow">
+<button class="brand" data-go="dash" aria-label="LIVE ANALYTICS トップ"><img width="34" height="34" src="./logo.svg" alt=""><b>LIVE <span>ANALYTICS</span></b></button>
+<nav id="nav" aria-label="メイン"></nav>
+<div class="tools">
+<button id="theme" aria-label="テーマを変更" title="テーマを変更"></button>
+<button id="home" aria-label="ホーム画面に追加" title="ホーム画面に追加"></button>
+</div></div></header>
+<main class="shell">
+<div id="status" role="alert" hidden></div>
+<div id="main"><p>記録を読み込んでいます…</p></div>
+<footer><span id="offline"></span><span>JST · UTC+9</span><button id="help">指標の定義</button></footer>
+</main>
+<dialog id="dialog" aria-labelledby="dlgtitle"><div class="dhead"><h2 id="dlgtitle"></h2><button id="close" aria-label="閉じる">✕</button></div><div id="content"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

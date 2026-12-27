@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="LIVE ANALYTICS 配信分析ダッシュボード">
+  <defs>
+    <radialGradient id="glow" cx="92%" cy="38%" r="73%">
+      <stop stop-color="#501732"/>
+      <stop offset=".55" stop-color="#21131f"/>
+      <stop offset="1" stop-color="#101015"/>
+    </radialGradient>
+    <linearGradient id="frequency" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#791a4e"/>
+      <stop offset=".37" stop-color="#ff398a"/>
+      <stop offset=".68" stop-color="#ffa2ca"/>
+      <stop offset="1" stop-color="#ff579c"/>
+    </linearGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="13" cy="13" r="1.35" fill="#ffa2ca" opacity=".22"/>
+    </pattern>
+    <linearGradient id="fade">
+      <stop offset=".35" stop-color="#101015"/>
+      <stop offset=".78" stop-color="#101015" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <rect width="1200" height="630" fill="url(#dots)"/>
+  <rect width="1200" height="630" fill="url(#fade)"/>
+  <g stroke="url(#frequency)" fill="none" stroke-width="2.1">
+    <path stroke-opacity="0.95" d="M520 780 C780 800 781 263 919 272 S1140 582 1280 158"/>
+    <path stroke-opacity="0.91" d="M520 778 C780 794 781 277 919 278 S1140 566 1280 155"/>
+    <path stroke-opacity="0.86" d="M520 775 C780 787 781 292 919 284 S1140 550 1280 153"/>
+    <path stroke-opacity="0.82" d="M520 773 C780 781 781 306 919 291 S1140 534 1280 150"/>
+    <path stroke-opacity="0.78" d="M520 770 C780 774 781 320 919 297 S1140 518 1280 147"/>
+    <path stroke-opacity="0.74" d="M520 768 C780 768 781 335 919 303 S1140 502 1280 145"/>
+    <path stroke-opacity="0.70" d="M520 765 C780 761 781 349 919 309 S1140 487 1280 142"/>
+    <path stroke-opacity="0.66" d="M520 763 C780 755 781 363 919 315 S1140 471 1280 140"/>
+    <path stroke-opacity="0.62" d="M520 760 C780 749 781 377 919 322 S1140 455 1280 137"/>
+    <path stroke-opacity="0.59" d="M520 758 C780 742 781 392 919 328 S1140 439 1280 134"/>
+    <path stroke-opacity="0.56" d="M520 755 C780 736 781 406 919 334 S1140 423 1280 132"/>
+    <path stroke-opacity="0.52" d="M520 753 C780 729 781 420 919 340 S1140 407 1280 129"/>
+    <path stroke-opacity="0.50" d="M520 750 C780 723 781 435 919 346 S1140 391 1280 126"/>
+    <path stroke-opacity="0.47" d="M520 748 C780 716 781 449 919 352 S1140 375 1280 124"/>
+    <path stroke-opacity="0.45" d="M520 745 C780 710 781 463 919 359 S1140 359 1280 121"/>
+    <path stroke-opacity="0.43" d="M520 743 C780 704 781 478 919 365 S1140 343 1280 118"/>
+    <path stroke-opacity="0.41" d="M520 740 C780 697 781 492 919 371 S1140 328 1280 116"/>
+    <path stroke-opacity="0.40" d="M520 738 C780 691 781 506 919 377 S1140 312 1280 113"/>
+    <path stroke-opacity="0.38" d="M520 735 C780 684 781 521 919 383 S1140 296 1280 110"/>
+    <path stroke-opacity="0.38" d="M520 733 C780 678 781 535 919 390 S1140 280 1280 108"/>
+    <path stroke-opacity="0.37" d="M520 730 C780 671 781 549 919 396 S1140 264 1280 105"/>
+    <path stroke-opacity="0.37" d="M520 728 C780 665 781 564 919 402 S1140 248 1280 103"/>
+    <path stroke-opacity="0.37" d="M520 725 C780 659 781 578 919 408 S1140 232 1280 100"/>
+    <path stroke-opacity="0.38" d="M520 723 C780 652 781 592 919 414 S1140 216 1280 97"/>
+    <path stroke-opacity="0.38" d="M520 720 C780 646 781 606 919 421 S1140 200 1280 95"/>
+    <path stroke-opacity="0.40" d="M520 718 C780 639 781 621 919 427 S1140 184 1280 92"/>
+    <path stroke-opacity="0.41" d="M520 715 C780 633 781 635 919 433 S1140 168 1280 89"/>
+    <path stroke-opacity="0.43" d="M520 713 C780 626 781 649 919 439 S1140 153 1280 87"/>
+    <path stroke-opacity="0.45" d="M520 710 C780 620 781 664 919 445 S1140 137 1280 84"/>
+    <path stroke-opacity="0.47" d="M520 708 C780 614 781 678 919 452 S1140 121 1280 81"/>
+    <path stroke-opacity="0.50" d="M520 705 C780 607 781 692 919 458 S1140 105 1280 79"/>
+    <path stroke-opacity="0.52" d="M520 703 C780 601 781 707 919 464 S1140 89 1280 76"/>
+    <path stroke-opacity="0.56" d="M520 700 C780 594 781 721 919 470 S1140 73 1280 73"/>
+    <path stroke-opacity="0.59" d="M520 698 C780 588 781 735 919 476 S1140 57 1280 71"/>
+    <path stroke-opacity="0.62" d="M520 695 C780 581 781 750 919 482 S1140 41 1280 68"/>
+    <path stroke-opacity="0.66" d="M520 693 C780 575 781 764 919 489 S1140 25 1280 66"/>
+    <path stroke-opacity="0.70" d="M520 690 C780 569 781 778 919 495 S1140 9 1280 63"/>
+    <path stroke-opacity="0.74" d="M520 688 C780 562 781 792 919 501 S1140 -6 1280 60"/>
+    <path stroke-opacity="0.78" d="M520 685 C780 556 781 807 919 507 S1140 -22 1280 58"/>
+    <path stroke-opacity="0.82" d="M520 683 C780 549 781 821 919 513 S1140 -38 1280 55"/>
+    <path stroke-opacity="0.86" d="M520 680 C780 543 781 835 919 520 S1140 -54 1280 52"/>
+    <path stroke-opacity="0.91" d="M520 678 C780 536 781 850 919 526 S1140 -70 1280 50"/>
+    <path stroke-opacity="0.95" d="M520 675 C780 530 781 864 919 532 S1140 -86 1280 47"/>
+  </g>
+  <g transform="translate(59 112) scale(1.63)">
+    <g stroke-width="10" stroke-linecap="round">
+    <path stroke="#ff579c" d="M18 50V66"/>
+    <path stroke="#ff6ba9" d="M33 34V76"/>
+    <path stroke="#ff7eb5" d="M48 41V61"/>
+    <path stroke="#ff91bf" d="M63 23V69"/>
+    <path stroke="#ffa2ca" d="M78 18V45"/>
+  </g>
+  </g>
+  <g font-family="Space Grotesk, sans-serif" font-size="148" letter-spacing="-4" font-weight="700">
+    <text x="237" y="245" fill="#ff76ae">LIVE</text>
+    <text x="75" y="391" fill="#fffbfd">ANALY<tspan dx="5">TICS</tspan></text>
+  </g>
+  <text x="83" y="490" font-family="Noto Sans CJK JP, sans-serif" font-size="44" letter-spacing="3" font-weight="700" fill="#f6e3ed">配信分析ダッシュボード</text>
+</svg>

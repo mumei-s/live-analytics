@@ -1,0 +1,68 @@
+.manage {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 14px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.manage [hidden] { display: none !important }
+.manage .mg-block { min-width: 0; margin: 0; padding: clamp(13px,3.5vw,21px); }
+.manage :is(.mg-block,.mg-feedback) { grid-column: 1 / -1; }
+.manage :is(h3,h4,p) { margin: 0 }
+.manage h3 { font-size: 16px; font-weight: 700 }
+.manage h4 { font-size: 15px; margin: 15px 0 9px }
+.manage :is(p,.mg-guide,.mg-cap,.mg-feedback,.mg-file) { font-size: 13px; line-height: 1.7 }
+.manage p { margin-top: 9px }
+.manage .mg-cap { font-size: 12px; margin-top: 15px }
+.manage .mg-totals,.manage .mg-head,.manage .mg-actions,.manage .mg-pages {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.manage .mg-totals { gap: 10px 20px; margin-top: 12px; color: var(--muted); font-size: 13px }
+.manage .mg-totals strong { color: var(--text); padding: 0 2px; font-size: 21px; font-variant-numeric: tabular-nums }
+.manage .mg-guide { margin-top: 14px; color: var(--muted) }
+.manage .mg-guide summary { cursor: pointer; color: var(--text); font-weight: 600 }
+.manage .mg-guide code { display: block; margin-top: 8px; font-family: inherit; border-radius: 8px; background: var(--sub); padding: 8px; }
+.manage .mg-actions { margin-top: 14px }
+.manage button { max-width: 100%; width: auto; min-height: 40px; font-size: 13px; padding: 8px 12px; line-height: 1.5 }
+.manage :is(button,select,input):disabled { opacity: .5; cursor: default }
+.manage :is(select,input) { min-width: 0; max-width: 100%; width: 100%; padding: 8px; min-height: 40px; font-size: 16px }
+.manage .mg-erase button { margin-top: 12px }
+.manage .mg-head { justify-content: space-between; }
+.manage .mg-import { scroll-margin-block: 80px; outline: none }
+.manage .mg-map { display: grid; gap: 8px; margin-top: 10px }
+.manage .mg-map label { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.5fr); align-items: center; gap: 10px; font-size: 13px; min-width: 0 }
+.manage .mg-map small { display: block; font-size: 12px; line-height: 1.4 }
+.manage .mg-unit { display: block; font-size: 13px; margin-top: 12px; max-width: 460px; }
+.manage .mg-unit input { display: block; margin-top: 6px; }
+.manage .mg-mapping>button { margin-top: 12px; }
+.manage .mg-preview h4 { scroll-margin-block: 95px; }
+.manage .mg-pages { justify-content: space-between; margin: 12px 0 8px; gap: 6px; font-size: 12px }
+.manage .mg-pages select { width: auto; flex: 1 0 110px; max-width: 240px; }
+.manage .mg-pages button { min-height: 36px; padding: 6px 9px; }
+.manage .mg-list { display: grid; grid-template-columns: minmax(0,1fr); margin: 10px 0; }
+.manage .mg-item { border-top: 1px solid var(--border); font-size: 13px; }
+.manage .mg-result { padding: 10px 0; display: grid; grid-template-columns: auto minmax(0,1fr); align-items: baseline; gap: 4px 10px }
+.manage .mg-result small { grid-column: 2; font-size: 12px; }
+.manage .mg-item summary { cursor: pointer; grid-template-columns: auto minmax(0,1fr) auto; }
+.manage .mg-item summary::-webkit-details-marker { display: none }
+.manage .mg-item summary::after { content: '+'; grid-row: 1; grid-column: 3; color: var(--muted); font-size: 16px; }
+.manage .mg-item[open] summary::after { content: '−' }
+.manage .mg-flag { color: var(--muted); font-size: 12px; font-weight: 600; }
+.manage .mg-new,.manage .mg-feedback { color: var(--green); }
+.manage :is(.mg-error,.mg-failed,.mg-conflict,.mg-time,.mg-warn) { color: var(--pink); }
+.manage .mg-record { padding: 12px; background: var(--sub); border-radius: 8px; margin: 5px 0 12px; font-size: 13px; }
+.manage .mg-record dl { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.5fr); gap: 6px 10px; margin: 8px 0 0; }
+.manage .mg-record dt { color: var(--muted); }
+.manage .mg-record dd { margin: 0; white-space: pre-wrap; }
+.manage .mg-tick { display: flex; align-items: flex-start; gap: 9px; padding: 8px 0; line-height: 1.6; font-size: 13px; cursor: pointer; }
+.manage .mg-tick input { width: 19px; min-height: 0; height: 19px; flex: 0 0 19px; margin: 1px 0 0; padding: 0; accent-color: var(--pink); }
+.manage .mg-feedback { padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); scroll-margin-block: 100px; }
+@media (min-width: 940px) {
+  .manage { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .manage .mg-block:nth-child(-n+2) { grid-column: auto; }
+  .manage .mg-map { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 24px; }
+}
+@media (max-width: 390px) {
+  .manage .mg-actions button { flex: 1 0 auto; }
+  .manage .mg-pages select { max-width: none; flex-basis: 100%; }
+}
