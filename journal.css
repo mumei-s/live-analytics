@@ -281,3 +281,22 @@ body{min-height:100vh;min-height:100dvh}
  background-image:linear-gradient(155deg,#fff2,transparent 65%,#140a1909);
  box-shadow:inset 0 0 0 .5px #0000000d;
 }
+
+/* Streaming profile setup: compact, local-first, no additional network requests. */
+.profile-setup{display:grid;gap:9px;margin:12px 0 0;padding-top:11px;border-top:1px solid var(--border)}
+.profile-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.profile-fields label{min-width:0;font-size:12px;font-weight:650;display:block}
+.profile-fields label small{font-size:10px;color:var(--muted);font-weight:400}
+.profile-fields input{display:block;width:100%;min-width:0;margin-top:4px;padding:8px 9px;font-size:16px;min-height:40px;background:var(--paper);border:1px solid var(--border);color:var(--text)}
+.profile-start{width:100%;justify-content:center;min-height:43px;font-size:14px}
+.profile-setup .minor,.profile-ready .minor{font-size:12px;line-height:1.5;margin:0}
+.profile-identity{overflow-wrap:anywhere;font-size:13px;color:var(--muted);margin:4px 0}
+.profile-ready{display:grid;gap:8px;margin:10px 0 0}
+.profile-next{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.profile-next button{min-height:38px;font-size:13px}
+.profile-links{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.profile-links .link-btn{font-size:12px;min-height:30px;padding:3px 0}
+.profile-report{border-bottom:1px solid var(--border);padding:11px 0;margin:0 0 10px}
+.profile-report summary{color:var(--pink);font-weight:650;cursor:pointer;font-size:13px}
+.profile-report .profile{padding:12px 0 0;margin:0}
+@media(max-width:350px){.profile-fields{grid-template-columns:minmax(0,1fr)}}
