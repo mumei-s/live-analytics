@@ -1,4 +1,5 @@
 import {servicePanel} from './profile.js';
+import {netaBar,netaBreakdown} from './neta.js';
 import {metric,summary,stats,byUnit,groups,filter,previous,range,insights} from './metrics.js';
 import {fmt,esc,opt,today,dateLabel,metricNames as names,unitName,metricOptions,unitMetric,units,days,dialog,icon,pad} from './ui.js';
 import {exportSummaryCSV,exportCSV} from './data.js';
@@ -48,7 +49,7 @@ const lights=`<div class="illumination" aria-hidden="true">
   </svg>
   <i class="flare"></i><i class="flare"></i><i class="flare"></i><i class="flare"></i><i class="flare"></i>
  </div>`;
-function welcome(el,toggle,ready,onStart){
+function welcome(el,toggle,ready,onStart,go,source){
  const todayJST=today();
  const weekday=['SUN','MON','TUE','WED','THU','FRI','SAT'][new Date(todayJST+'T00:00:00Z').getUTCDay()];
  el.innerHTML=`<section class="cover journal-cover">${lights}
@@ -57,6 +58,7 @@ function welcome(el,toggle,ready,onStart){
    <button class="primary" data-go="new">${icon('plus')}配信を記録</button>
   </div>
  </section>
+ <div data-neta-bar hidden></div>
  <div class="first-steps">
   <div id="firstapp"></div>
   <div class="preview-rail">
@@ -69,6 +71,7 @@ function welcome(el,toggle,ready,onStart){
  </div>
  <p class="muted privacy">記録はこのブラウザに保存されます。端末を替える前に「データ」からJSONを保存してください。</p>`;
  servicePanel(el.querySelector('#firstapp'),{ready,recordCount:0,onStart});
+ el.refreshNeta=()=>netaBar(el.querySelector('[data-neta-bar]'),source,go,ready);el.refreshNeta();
  el.querySelector('#demo').onclick=toggle;
 }
 function timeDialog(d,apply){
@@ -190,7 +193,7 @@ function selectSession(el,ctx,id,go,demo){
  select.onchange=show;show()
 }
 export function dashboard(el,{rows:source,demo,bars,toggle,go,ready,onSummary,onStart}){
- if(!demo&&!source.length){welcome(el,toggle,ready,onStart);if(!ready)el.querySelectorAll('[data-go]').forEach(b=>b.disabled=true);return}
+ if(!demo&&!source.length){welcome(el,toggle,ready,onStart,go,source);if(!ready)el.querySelectorAll('[data-go]').forEach(b=>b.disabled=true);return}
  const all=(demo?demos():[...source]).sort((a,b)=>a.start.localeCompare(b.start));
  let p='30',period=dateRange('30'),q=emptyFilters(),tab=0,dispose=[],selected;
  const groupState={},heatState={},ringState={};
@@ -219,6 +222,7 @@ export function dashboard(el,{rows:source,demo,bars,toggle,go,ready,onSummary,on
     <div class="rangebar"><span>${shortDates} · JST</span><b>${rows.length} 配信</b></div>
     ${demo?'<div class="demo-line"><p class="demoalert">デモ表示中・架空データ</p><button id="toggle">デモを終了</button></div>':`<button class="primary" data-go="new">${icon('plus')}配信を記録</button>`}
    </div>
+   ${!demo?'<div data-neta-bar hidden></div>':''}
    ${!demo?'<details class="profile-report"><summary>配信先・プロフィール設定</summary><div id="report-profile"></div></details>':''}
    <div class="filterbar"><div class="periods">${periods.map(([k,v])=>`<button data-period="${k}" aria-pressed="${p===k}">${v}</button>`).join('')}</div>
     <button id="filter" aria-label="絞り込み" class="${active.length?'selected':''}">${icon('filter')}<span>絞り込み</span>${active.length||''}</button></div>
@@ -227,7 +231,7 @@ export function dashboard(el,{rows:source,demo,bars,toggle,go,ready,onSummary,on
    <div id="results"></div>
    <div class="under">${!demo&&rows.length?`<button data-share-results>${icon('share')}結果を共有</button><button id="export" aria-label="絞り込み結果をCSV保存">CSV保存</button>`:''}${!demo?'<button class="plain" id="toggle">デモを見る</button>':''}</div>`;
   el.querySelector('#toggle').onclick=toggle;
-  if(!demo)servicePanel(el.querySelector('#report-profile'),{ready,recordCount:source.length,onStart});
+  if(!demo){servicePanel(el.querySelector('#report-profile'),{ready,recordCount:source.length,onStart});el.refreshNeta=()=>netaBar(el.querySelector('[data-neta-bar]'),source,go,ready);el.refreshNeta();}
   el.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{
    const k=b.dataset.period;
    if(k==='custom')timeDialog(period,d=>{p=k;period=d;render()});
@@ -253,7 +257,7 @@ export function dashboard(el,{rows:source,demo,bars,toggle,go,ready,onSummary,on
   const graph='<section class="panel" id="trend"></section>',rank='<section class="panel" id="rank"></section>';
   if(tab===0){
    out.innerHTML=cards(['count','hours','unique','follows'],ctx)+
-    `<div class="cols overview">${graph}${mix}</div>${advice(ctx)}${compare(ctx)}`
+    `<div class="cols overview">${graph}${mix}</div>${!demo?netaBreakdown(rows):''}${advice(ctx)}${compare(ctx)}`
   }else if(tab===1){
    out.innerHTML=`<section class="panel" id="heat"></section><div class="cols">${rank}<div class="stack">${mix}${advice(ctx)}</div></div>`;
    dispose.push(heat(out.querySelector('#heat'),{rows,openRow,state:heatState}))
