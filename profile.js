@@ -57,8 +57,8 @@ export function servicePanel(el,{onSelect=()=>{},compact=false,recordCount=0,rea
  function render(){
   const name=preferred(),initial=readProfile(name),complete=!!initial;
   const form=name&&!compact&&(!complete||editing)?`<form class="profile-setup">
-   <div class="profile-fields"><label>配信者名 <small>任意</small><input name="profileName" placeholder="公開している表示名" maxlength="60" autocomplete="off" value="${esc(initial?.name||'')}"></label>
-   <label>アカウント名 <small>任意</small><input name="profileAccount" placeholder="@アカウント名" maxlength="80" autocomplete="off" autocapitalize="off" value="${esc(initial?.account||'')}"></label></div>
+   <div class="profile-fields"><label>配信者名<input name="profileName" placeholder="公開している表示名" maxlength="60" autocomplete="off" value="${esc(initial?.name||'')}"></label>
+   <label>アカウント名<input name="profileAccount" placeholder="@アカウント名" maxlength="80" autocomplete="off" autocapitalize="off" value="${esc(initial?.account||'')}"></label></div>
    <p class="minor">設定はこの端末内のみ。パスワードは入力不要です。</p>
    <button class="primary profile-start" type="submit" ${ready?'':'disabled'}>記録を読み込んで分析開始 ${icon('arrow')}</button>
    <p class="minor">端末内の配信記録を読み込みます。配信実績はCSV取込または手入力に対応し、アプリからの自動取得は行いません。</p>
@@ -105,10 +105,10 @@ function creatorDialog(app,identity={}){
  const canShare=typeof navigator.share==='function';
  const content=dialog('プロフィールの共有',`<section class="creator-panel">
   <p>配信先だけでも共有できます。入力する場合は、ご自身の公開プロフィールを使ってください。</p>
-  <label>配信者名 <small>任意</small>
+  <label>配信者名
    <input name="displayName" placeholder="公開している表示名" maxlength="60" autocomplete="off" spellcheck="false" value="${esc(identity.name||'')}">
   </label>
-  <label>アカウント名 <small>任意</small>
+  <label>アカウント名
    <input name="handle" placeholder="公開しているアカウント名" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(identity.account||'')}">
   </label>
   <div><h3>共有する内容</h3><p class="share-text" data-profile-preview tabindex="0"></p></div>
