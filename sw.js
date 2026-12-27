@@ -1,9 +1,9 @@
 // Restrict every cache operation and fetch to this application.
 const root = self.registration.scope;
 const family = 'live-analytics::'+root+'::';
-const release='1.6.1';
+const release='1.7.0';
 const version=family+release;
-const assets = ['./','studio.webp','console.webp','stage.webp','lights.js','lights.css','trend.css','disc.js','journal.css','app.js','themes.js','themes.css','sharing.js','sharing.css','card.js','breakdown.js','rings.js','rings.css','ring-card.js','profile.js','style.css','entry.js','entry.css','metrics.js','data.js',
+const assets = ['./','studio.webp','console.webp','stage.webp','lights.js','lights.css','trend.css','disc.js','journal.css','app.js','themes.js','themes.css','sharing.js','sharing.css','card.js','breakdown.js','rings.js','rings.css','ring-card.js','profile.js','neta.js','style.css','entry.js','entry.css','metrics.js','data.js',
   'manage.js','manage.css','heat.js','heat.css','replay.js','replay.css','charts.js','dashboard.js','ui.js','manifest.webmanifest',
   'apple-touch-icon.png','icon-192.png','icon-512.png','logo.svg'].map(v=>new URL(v,root).href);
 self.addEventListener('install', e=>e.waitUntil((async()=>{
