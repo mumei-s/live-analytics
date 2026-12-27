@@ -48,7 +48,7 @@ const lights=`<div class="illumination" aria-hidden="true">
   </svg>
   <i class="flare"></i><i class="flare"></i><i class="flare"></i><i class="flare"></i><i class="flare"></i>
  </div>`;
-function welcome(el,toggle){
+function welcome(el,toggle,ready,onStart){
  const todayJST=today();
  const weekday=['SUN','MON','TUE','WED','THU','FRI','SAT'][new Date(todayJST+'T00:00:00Z').getUTCDay()];
  el.innerHTML=`<section class="cover journal-cover">${lights}
@@ -68,7 +68,7 @@ function welcome(el,toggle){
   </div>
  </div>
  <p class="muted privacy">記録はこのブラウザに保存されます。端末を替える前に「データ」からJSONを保存してください。</p>`;
- servicePanel(el.querySelector('#firstapp'));
+ servicePanel(el.querySelector('#firstapp'),{ready,recordCount:0,onStart});
  el.querySelector('#demo').onclick=toggle;
 }
 function timeDialog(d,apply){
@@ -189,8 +189,8 @@ function selectSession(el,ctx,id,go,demo){
  }
  select.onchange=show;show()
 }
-export function dashboard(el,{rows:source,demo,bars,toggle,go,ready,onSummary}){
- if(!demo&&!source.length){welcome(el,toggle);if(!ready)el.querySelectorAll('[data-go]').forEach(b=>b.disabled=true);return}
+export function dashboard(el,{rows:source,demo,bars,toggle,go,ready,onSummary,onStart}){
+ if(!demo&&!source.length){welcome(el,toggle,ready,onStart);if(!ready)el.querySelectorAll('[data-go]').forEach(b=>b.disabled=true);return}
  const all=(demo?demos():[...source]).sort((a,b)=>a.start.localeCompare(b.start));
  let p='30',period=dateRange('30'),q=emptyFilters(),tab=0,dispose=[],selected;
  const groupState={},heatState={},ringState={};
@@ -219,6 +219,7 @@ export function dashboard(el,{rows:source,demo,bars,toggle,go,ready,onSummary}){
     <div class="rangebar"><span>${shortDates} · JST</span><b>${rows.length} 配信</b></div>
     ${demo?'<div class="demo-line"><p class="demoalert">デモ表示中・架空データ</p><button id="toggle">デモを終了</button></div>':`<button class="primary" data-go="new">${icon('plus')}配信を記録</button>`}
    </div>
+   ${!demo?'<details class="profile-report"><summary>配信先・プロフィール設定</summary><div id="report-profile"></div></details>':''}
    <div class="filterbar"><div class="periods">${periods.map(([k,v])=>`<button data-period="${k}" aria-pressed="${p===k}">${v}</button>`).join('')}</div>
     <button id="filter" aria-label="絞り込み" class="${active.length?'selected':''}">${icon('filter')}<span>絞り込み</span>${active.length||''}</button></div>
    <div class="rangebar applied">${active.map(([k,v])=>`<button data-remove="${k}">${esc(k==='weekday'?days[+v]+'曜日':k==='hour'?v+'時台':v)} ×</button>`).join('')}</div>
@@ -226,6 +227,7 @@ export function dashboard(el,{rows:source,demo,bars,toggle,go,ready,onSummary}){
    <div id="results"></div>
    <div class="under">${!demo&&rows.length?`<button data-share-results>${icon('share')}結果を共有</button><button id="export" aria-label="絞り込み結果をCSV保存">CSV保存</button>`:''}${!demo?'<button class="plain" id="toggle">デモを見る</button>':''}</div>`;
   el.querySelector('#toggle').onclick=toggle;
+  if(!demo)servicePanel(el.querySelector('#report-profile'),{ready,recordCount:source.length,onStart});
   el.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{
    const k=b.dataset.period;
    if(k==='custom')timeDialog(period,d=>{p=k;period=d;render()});
