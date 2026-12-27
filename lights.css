@@ -1,0 +1,106 @@
+/* The light layer never intercepts the controls, changes plot bounds or moves text. */
+.light-choice{
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;
+ margin-bottom:12px;color:var(--text);font-weight:600;font-size:14px;
+}
+.light-choice select{margin:0;min-height:38px;width:auto;max-width:100%;font:inherit;padding:7px}
+:root{--rose-light:var(--pink);--bloom:#ff71c9}
+:root[data-theme=white-pink]{--rose-light:#f52e86}
+:root[data-theme=black-pink]{--rose-light:#ff6eaf}
+.illumination{
+ position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+ background:
+ radial-gradient(ellipse at 72% 108%,#ff62b550,transparent 38%),
+ radial-gradient(ellipse at 100% 38%,#bb90ff42,transparent 32%);
+}
+.illumination svg{position:absolute;inset:auto 0 0;width:100%;height:67%;opacity:.87}
+.report-cover .illumination svg{height:53%}
+.illumination .stream{stroke-dasharray:.09 1;stroke-dashoffset:.1;stroke-linecap:round}
+.illumination::before,.illumination::after{content:"";position:absolute;inset:0}
+.illumination::before{
+ background:radial-gradient(circle at 94% 27%,#fff 0 1px,#fff6 2px,transparent 5px),
+ radial-gradient(circle at 58% 78%,#fff 0 1px,#ff8ccf88 2px,transparent 6px),
+ radial-gradient(circle at 56% 27%,#fff8d9,transparent 2px),
+ radial-gradient(circle at 86% 74%,#fff9eb 1px,#ffafd294 2px,transparent 7px),
+ radial-gradient(circle at 68% 56%,white,transparent 2px),
+ radial-gradient(circle at 53% 49%,#fff9,transparent 5px),
+ radial-gradient(circle at 92% 50%,#fff 1px,#ffc09080 3px,transparent 10px),
+ radial-gradient(circle at 61% 39%,white,transparent 3px),
+ radial-gradient(circle at 43% 88%,#fff,transparent 3px);
+}
+.illumination::after{
+ background:linear-gradient(112deg,transparent 35%,#ffebed00 42%,#ffe3eb4a 48%,#fff5 50%,transparent 55%);
+ transform:translateX(-100%);
+}
+.flare{
+ position:absolute;pointer-events:none;width:var(--spark-size,clamp(14px,2.6vw,29px));aspect-ratio:1;
+ transform:translate(-50%,-50%) rotate(11deg);
+ background:radial-gradient(closest-side,#fff, #fff8 13%,#ffe4fe42 45%,transparent);
+ filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 4px var(--bloom));
+}
+.flare::before,.flare::after{
+ content:"";position:absolute;inset:0;background:white;
+ clip-path:polygon(50% 0,54% 35%,60% 43%,100% 50%,60% 56%,54% 65%,50% 100%,46% 65%,40% 56%,0 50%,40% 43%,46% 35%);
+}
+.flare::after{transform:scale(.53) rotate(45deg);opacity:.78}
+.illumination i:nth-of-type(1){left:69%;top:24%;--delay:-.4s;--spark-size:clamp(22px,3vw,42px)}
+.illumination i:nth-of-type(2){left:82%;top:53%;--delay:-2.7s;--bloom:#ffbc66}
+.illumination i:nth-of-type(3){left:96%;top:68%;--delay:-3.7s;--bloom:#b49dff;--spark-size:22px}
+.illumination i:nth-of-type(4){left:62%;top:92%;--delay:-1.8s;--spark-size:18px}
+.illumination i:nth-of-type(5){left:87%;top:10%;--delay:-3.2s;--spark-size:13px}
+#nav [aria-current=page]::after,.tabs [aria-pressed=true]::after,.section-title::after{
+ background:linear-gradient(95deg,var(--pink),var(--rose-light) 45%,#ffacd0 55%,#905bfa 95%);
+ box-shadow:0 0 7px color-mix(in srgb,var(--rose-light) 40%,transparent);
+}
+.section-title{position:relative}
+.section-title::after{content:"";position:absolute;bottom:-1px;left:0;width:70px;height:2px}
+.cover button.primary{
+ border:0;box-shadow:0 4px 15px color-mix(in srgb,var(--rose-light) 29%,transparent),inset 0 1px 1px #fff6;
+ background:linear-gradient(115deg,var(--pink),color-mix(in srgb,var(--pink) 71%,var(--rose-light)) 58%,var(--pink));
+}
+.preview-rail .demo-photo{position:relative;overflow:hidden}
+#results :is(.rank,.deeper) .bar,#mix .mix-ratio>i{
+ height:9px;border-radius:2px;box-shadow:inset 0 1px 2px #3e12351a;
+}
+#results :is(.rank,.deeper) .bar i,#mix .mix-ratio i i{
+ position:relative;overflow:hidden;border-radius:2px;
+ box-shadow:inset 0 -1px 1px #53134861,inset 0 1px 1px #fff6;
+ background-image:linear-gradient(180deg,#fff3,#fff9 19%,transparent 42%,#3c12432b 80%,#fffd 100%),
+ linear-gradient(96deg,#8757f3,var(--rose-light) 78%,#ff90bd);
+}
+#mix .mix-ratio i i{
+ background-image:linear-gradient(180deg,#fff2,#fffa 18%,transparent 49%,#350f3530);
+}
+:is(.rank,.deeper) .bar i::after,.mix-ratio i i::after,.demo-photo::after{
+ content:"";position:absolute;inset:0;transform:translateX(-100%);
+ background:linear-gradient(115deg,transparent 30%,#fff1 40%,#fffc 50%,transparent 60%);
+}
+.hm-grid .hm-cell:is(.hm-1,.hm-2,.hm-3,.hm-4,.hm-5){
+ box-shadow:inset 0 2px 1px #fff5,inset 0 -2px 1px #4b194333;
+}
+.rp-area [data-rp-focus] circle{filter:drop-shadow(0 0 2px var(--rose-light))}
+@keyframes scintillate{
+ 0%,52%,100%{opacity:.56;transform:translate(-50%,-50%) rotate(-7deg) scale(.65)}
+ 70%{opacity:1;transform:translate(-50%,-50%) rotate(12deg) scale(1.24)}
+ 88%{opacity:.79;transform:translate(-50%,-50%) rotate(19deg) scale(.9)}
+}
+@keyframes light-pass{
+ 0%,12%{transform:translateX(-100%)}
+ 65%,100%{transform:translateX(100%)}
+}
+@keyframes light-trail{
+ 0%,8%{stroke-dashoffset:.1}
+ 72%,100%{stroke-dashoffset:-1}
+}
+@keyframes light-arrive{from{transform:translateY(5px);opacity:.72}to{opacity:1;transform:translateY(0)}}
+@keyframes light-focus{0%,100%{opacity:1}50%{opacity:.62}}
+:root[data-motion=on] :is(.cover,#mix).in-light .flare{animation:scintillate 4.5s ease-in-out var(--delay,0s) infinite}
+:root[data-motion=on] .cover.in-light .stream{animation:light-trail 5s ease-in-out infinite}
+:root[data-motion=on] .cover.in-light .illumination::after{animation:light-pass 7s ease-in-out -1.8s infinite}
+:root[data-motion=on] #mix.in-light .mix-lustre::before{animation:light-pass 5.4s ease-in-out -.9s infinite}
+:root[data-motion=on] :is(#rank,.deeper).in-light .bar i::after,
+:root[data-motion=on] #mix.in-light .mix-ratio i i::after,
+:root[data-motion=on] .preview-rail.in-light .demo-photo::after{animation:light-pass 6s ease-in-out infinite}
+:root[data-motion=on] .rp-main.in-light [data-rp-focus] circle:first-of-type{animation:light-focus 3s ease-in-out infinite}
+:root[data-motion=on] :is(.section-title,.cover-copy,.hm-grid,.kpis){animation:light-arrive .36s ease-out}
+@media(forced-colors:active){.illumination,.flare,.mix-lustre{display:none}}

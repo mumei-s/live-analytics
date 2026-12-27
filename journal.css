@@ -266,7 +266,6 @@ body{min-height:100vh;min-height:100dvh}
 :root:not([data-theme$="-pink"]):not([data-theme$="-rose"]) .stage-photo{filter:grayscale(1);mix-blend-mode:luminosity}
 .plot [data-bar].picked{fill:var(--pink)}
 .plot .reading{pointer-events:none}
-.mix-wheel.finished [data-sector].active{stroke:#ffffff0b}
 /* A diffuse wash behind individual observations, never a continuous fill. */
 .rp-area:has([data-rp-frame]>circle)::before{
  content:"";position:absolute;inset:10px 0 auto;height:125px;opacity:.16;

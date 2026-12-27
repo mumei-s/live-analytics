@@ -4,7 +4,7 @@
 const scope=new URL('./',location.href).href;
 const script=new URL('sw.js',scope).href;
 const sw=navigator.serviceWorker;
-const openApp=()=>location.replace(scope+(location.hash==='#demo'?'#demo':''));
+const openApp=()=>location.replace(scope+(['#demo','#bars'].includes(location.hash)?location.hash:''));
 const $=id=>document.getElementById(id);
 $('retry').onclick=()=>location.reload();
 
@@ -27,19 +27,28 @@ async function install(){
  if(!reg||reg.scope!==scope||reg.active?.scriptURL!==script){
   reg=await sw.register(script,{scope,updateViaCache:'none'})
  }else if(!reg.installing){
-  await reg.update()
+  try{await reg.update()}
+  catch(error){
+   // A failed revalidation may still leave this exact release active.
+   if(!reg.active||reg.active.state!=='activated'||
+      await workerVersion(reg.active)!==document.documentElement.dataset.release)throw error
+  }
  }
  const worker=reg.installing||reg.waiting||reg.active;
  if(!worker||worker.scriptURL!==script)throw new Error('Wrong scope');
  await waitForActivation(worker);
  // The newly activated worker has already claimed its scope. Confirm it is
  // running the new cache protocol before navigating away from this page.
- await new Promise((resolve,reject)=>{
+ await workerVersion(worker)
+}
+
+function workerVersion(worker){
+ return new Promise((resolve,reject)=>{
   const channel=new MessageChannel();
   const timeout=setTimeout(()=>{channel.port1.close();reject(new Error('No response'))},4500);
   channel.port1.onmessage=event=>{
    clearTimeout(timeout);channel.port1.close();
-   if(typeof event.data==='string' && /^\d+\.\d+\.\d+$/.test(event.data))resolve();
+   if(typeof event.data==='string' && /^\d+\.\d+\.\d+$/.test(event.data))resolve(event.data);
    else reject(new Error('Invalid release'))
   };
   worker.postMessage('live-analytics:release',[channel.port2])

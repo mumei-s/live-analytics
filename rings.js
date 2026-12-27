@@ -1,4 +1,4 @@
-import {finish,drawDisc,slices} from './disc.js';
+import {shape,drawDisc,slices} from './disc.js';
 import {breakdown} from './breakdown.js';
 import {metric} from './metrics.js';
 import {fmt,esc,opt,dialog,icon,dateLabel,unitName,units,metricNames} from './ui.js';
@@ -15,13 +15,27 @@ const pctLabel=value=>{
 const change=v=>v!=null&&Math.abs(v)<1e-10?'0 pt':v==null?'—':(v>0?'+':v<0?'−':'')+(v!==0&&Math.abs(v)<.01?'0.01未満':fmt(Math.abs(v)))+' pt';
 const periodText=p=>p?.from?p.from.replaceAll('-','/')+' – '+p.to.replaceAll('-','/'):'全期間';
 
-// Real proportionate strokes form the touch targets. Before texture decoding
-// (or if canvas is disabled) these same strokes display the flat data.
+// Apply the same projection to the hit paths. Their local arc lengths remain
+// proportional to the measured values. Extruded walls are selectable too.
 function sector({index,start,end,sweep}){
- const point=t=>(100+62*Math.cos(t))+' '+(100+62*Math.sin(t));
+ const middle=(shape.inside+100)/2;
+ const point=t=>(middle*Math.cos(t))+' '+(middle*Math.sin(t));
  const attr=`data-sector="${index}" class="mix-s${index}"`;
- if(sweep>=2*Math.PI)return `<circle ${attr} cx="100" cy="100" r="62"/>`;
- return `<path ${attr} d="M${point(start)} A62 62 0 ${sweep>Math.PI?1:0} 1 ${point(end)}"/>`
+ if(sweep>=2*Math.PI)return `<circle ${attr} r="${middle}"/>`;
+ return `<path ${attr} d="M${point(start)} A${middle} ${middle} 0 ${sweep>Math.PI?1:0} 1 ${point(end)}"/>`
+}
+function onWall(e,arcs){
+ const bounds=e.currentTarget.getBoundingClientRect();
+ const x=(e.clientX-bounds.left)/bounds.width*220-110;
+ const y=(e.clientY-bounds.top)/bounds.height*188-94;
+ for(const r of [100,shape.inside]){
+  if(Math.abs(x)>r)continue;
+  const edge=Math.sqrt(r*r-x*x)*(r===100?1:-1);
+  if(Math.abs(y-edge*shape.tilt)>shape.depth/2)continue;
+  let a=Math.atan2(edge,x);
+  if(a<-Math.PI/2)a+=2*Math.PI;
+  return arcs.find(s=>a>=s.start&&a<s.end)?.index
+ }
 }
 
 function drill(part,unit,openRow,audience,group){
@@ -78,7 +92,7 @@ export function mountRing(el,ctx,state,openRow,demo){
   const {total,n,size,segments}=breakdown(ctx.rows,{group:state.group,key:state.key,unit:u,previousRows:ctx.prior?ctx.oldRows:null});
   const valid=`有効 ${n}/${size}配信${mixed?'（'+esc(u)+'）':''}`;
   const chartable=total>0;
-  const routes=slices(segments).map(sector).join('');
+  const arcs=slices(segments),routes=arcs.map(sector).join('');
   const full=show(total);
   const hint=audience?'両方に記録があり、合計が1人以上の配信を集計。配信をまたぐ個人の重複は不明です。':
    state.group==='slot'?'開始時刻で3時間ごとに分類（日本時間）。':state.group==='weekday'?'配信開始日の曜日で分類（日本時間）。':'';
@@ -86,8 +100,10 @@ export function mountRing(el,ctx,state,openRow,demo){
    ${chartable?`<div class="mix-plot">
     <div class="mix-art">
      <div class="mix-wheel">
-      <canvas width="512" height="512" aria-hidden="true"></canvas>
-      <svg viewBox="0 0 200 200" role="img" aria-label="${esc(label)}の円グラフ。項目を選ぶと詳細を確認できます。">${routes}</svg>
+      <canvas width="660" height="564" aria-hidden="true"></canvas>
+      <span class="mix-lustre" aria-hidden="true"></span>
+      <i class="flare" aria-hidden="true"></i><i class="flare" aria-hidden="true"></i><i class="flare" aria-hidden="true"></i>
+      <svg viewBox="-110 -94 220 188" role="img" aria-label="${esc(label)}の円グラフ。項目を選ぶと詳細を確認できます。"><g transform="translate(0 ${-shape.depth/2}) scale(1 ${shape.tilt})" stroke-width="${100-shape.inside}">${routes}</g></svg>
      </div>
      <div class="mix-total"><small>${audience?'延べ':'合計'}</small><strong data-ring-total>${full}</strong><span>${esc(suffix)}</span></div>
     </div>`:`<p class="no-value">${total===0?'合計 0 '+esc(suffix)+' のため構成比を計算できません。':'分析不可・未入力'+(audience?'。新規・リピーターの両方が必要です。':'')}</p>`}
@@ -100,18 +116,19 @@ export function mountRing(el,ctx,state,openRow,demo){
   if(!n)return;
   const parts=body.querySelectorAll('[data-slice]'),paths=body.querySelectorAll('[data-sector]'),info=$('[data-mix-info]');
   const palette=()=>segments.map((s,i)=>({
-   label:s.label,value:s.value,percent:s.percent,color:getComputedStyle(parts[i]).getPropertyValue('--slice').trim()
+   label:s.label,value:s.value,percent:s.percent,color:getComputedStyle(parts[i]).getPropertyValue('--slice').trim(),
+   light:getComputedStyle(parts[i]).getPropertyValue('--glint').trim()
   }));
   if(chartable){
    const disc=body.querySelector('canvas'),c=disc.getContext('2d');
    const wheel=disc.parentNode;
    if(c) {
-    redraw=()=>finish().then(photo=>{
+    redraw=()=>{
      if(!disc.isConnected)return;
-     c.clearRect(0,0,512,512);
-     drawDisc(c,256,256,256,palette(),photo);
+     c.clearRect(0,0,disc.width,disc.height);
+     drawDisc(c,330,282,300,palette());
      wheel.classList.add('finished')
-    });
+    };
     redraw()
    }
   }
@@ -130,7 +147,10 @@ export function mountRing(el,ctx,state,openRow,demo){
    $('[data-mix-open]').onclick=()=>drill(s,suffix,openRow,audience,state.group);
   }
   parts.forEach((part,i)=>part.onclick=()=>select(i));
-  paths.forEach(path=>path.onclick=()=>select(+path.dataset.sector));
+  if(chartable)body.querySelector('.mix-wheel svg').onclick=e=>{
+   const id=e.target.dataset.sector??onWall(e,arcs);
+   if(id!=null)select(+id)
+  };
   select(0);
   if(chartable&&save){
    save.hidden=false;

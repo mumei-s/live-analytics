@@ -1,4 +1,5 @@
-import {finish,drawDisc} from './disc.js';
+import {drawDisc} from './disc.js';
+import {gleam} from './card.js';
 // 配信明細や端末設定の記録は参照せず、選択された集計だけを画像化する。
 import {dialog,icon,fmt} from './ui.js';
 
@@ -11,7 +12,7 @@ function percent(x){
   return x.toLocaleString('ja-JP',{maximumFractionDigits:2})+'%';
 }
 
-function draw(canvas,{title,period,unit,total,n,size,segments},photo){
+function draw(canvas,{title,period,unit,total,n,size,segments}){
   canvas.width=1200;
   canvas.height=630;
   const ctx=canvas.getContext('2d');
@@ -38,18 +39,28 @@ function draw(canvas,{title,period,unit,total,n,size,segments},photo){
   ctx.textBaseline='middle';
   ctx.fillStyle=bg;
   ctx.fillRect(0,0,1200,630);
+  // Keep the glow on the chart side, leaving the numerical columns clear.
+  for(const [x,y,hue] of [[109,457,'#ff5b9e'],[311,333,'#9872ff']]){
+    const glow=ctx.createRadialGradient(x,y,0,x,y,240);
+    glow.addColorStop(0,hue+'49');glow.addColorStop(1,hue+'00');
+    ctx.fillStyle=glow;ctx.fillRect(x-240,y-240,480,480);
+  }
   label('LIVE ANALYTICS',52,54,380,38,accent,'left',600,serif);
   label(clean(period),1148,52,686,27,muted,'right',500);
-  line(52,91,1096,0,ink,2);
+  const trail=ctx.createLinearGradient(52,0,1148,0);
+  trail.addColorStop(0,accent);trail.addColorStop(.34,'#fa579d');
+  trail.addColorStop(.58,'#b596fb');trail.addColorStop(1,divider);
+  line(52,91,1096,0,trail,2);
+  gleam(ctx,429,91,18,'#ff5494');
+  gleam(ctx,466,91,7,'#b596fb');
   label(clean(title),52,151,745,52,ink,'left',700,serif);
   label('有効 '+fmt(n)+' / '+fmt(size)+'配信',1148,153,312,26,muted,'right',500);
 
   const cx=256,cy=391,tau=2*Math.PI;
-  ctx.save();
-  ctx.fillStyle=bg;
-  ctx.shadowColor='#28131c38';ctx.shadowOffsetY=8;ctx.shadowBlur=18;
-  ctx.beginPath();ctx.arc(cx,369,168,0,tau);ctx.fill();ctx.restore();
-  drawDisc(ctx,cx,369,168,segments,photo);
+  drawDisc(ctx,cx,371,207,segments);
+  gleam(ctx,86,263,21,'#b596fb');
+  gleam(ctx,59,291,8,'#ff5494');
+  gleam(ctx,427,475,15,'#ff5494');
   const count=title==='視聴者の内訳'?'延べ':'合計';
   label(count+'  '+number(total)+' '+clean(unit),cx,589,415,32,ink,'center',600);
   const step=Math.min(109,390/segments.length);
@@ -78,7 +89,10 @@ function draw(canvas,{title,period,unit,total,n,size,segments},photo){
   segments.forEach((s,i)=>{
     const y=first+step*i;
     if(i)line(505,y-step/2,643,0,divider,1.5);
-    ctx.beginPath();ctx.arc(515,y,10,0,tau);ctx.fillStyle=s.color;ctx.fill();
+    const dot=ctx.createRadialGradient(511,y-4,0,515,y,11);
+    dot.addColorStop(0,'#fff');dot.addColorStop(.48,s.color);
+    dot.addColorStop(.87,s.color);dot.addColorStop(1,muted);
+    ctx.beginPath();ctx.arc(515,y,11,0,tau);ctx.fillStyle=dot;ctx.fill();
     legend(clean(s.label),y);
     const text=s.value==null?'未入力':number(s.value)+clean(unit);
     label(text,975,y,166,27,muted,'right',500);
@@ -87,7 +101,7 @@ function draw(canvas,{title,period,unit,total,n,size,segments},photo){
   return shortened;
 }
 
-export async function openRingCard({title,period,unit,total,n,size,segments}){
+export function openRingCard({title,period,unit,total,n,size,segments}){
   const c=dialog('円グラフを共有',`<div class="share-body" data-ring-card>
     <p>画像には項目名・期間・実数・割合が含まれます。金額や公開したくない名前がないか、プレビューで確認してください。</p>
     <canvas role="img" aria-label="円グラフのプレビュー"></canvas>
@@ -115,9 +129,7 @@ export async function openRingCard({title,period,unit,total,n,size,segments}){
   }
   sheet.addEventListener('close',release);
   try{
-    const photo=await finish();
-    if(disposed||!sheet.open||!canvas.isConnected)return;
-    c.querySelector('[data-ring-short]').hidden=!draw(canvas,{title,period,unit,total,n,size,segments},photo);
+    c.querySelector('[data-ring-short]').hidden=!draw(canvas,{title,period,unit,total,n,size,segments});
     canvas.setAttribute('aria-label',[clean(title),clean(period),'合計 '+number(total)+clean(unit),
       '有効 '+n+' / '+size+'配信',...segments.map(s=>clean(s.label)+' '+(s.value==null?'未入力':number(s.value)+clean(unit)+' '+percent(s.percent)))].join('、'));
     canvas.toBlob(blob=>{

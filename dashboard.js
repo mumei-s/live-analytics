@@ -35,10 +35,23 @@ function demos(){
  }
  return sessions
 }
+// The paths are decorative. They do not encode values or sit over the controls.
+const lightTrail='M-15 130 C244 88 288 228 525 166 S758 70 831 96';
+const lights=`<div class="illumination" aria-hidden="true">
+  <svg viewBox="0 0 800 196" preserveAspectRatio="none" fill="none">
+   <defs><linearGradient id="prism"><stop stop-color="#ff77b6"/><stop offset=".42" stop-color="#ffe4cb"/><stop offset=".64" stop-color="#fff"/><stop offset=".8" stop-color="#ff70c1"/><stop offset="1" stop-color="#9c81ff"/></linearGradient></defs>
+   <path d="M-15 150 C225 100 391 227 614 146 Q731 106 814 132" stroke="#fff8e9" stroke-width="1.3" opacity=".7"/>
+   <path d="M32 172 Q256 225 540 159 T825 55" stroke="url(#prism)" stroke-width="1.8"/>
+   <path d="${lightTrail}" stroke="url(#prism)" stroke-width="9" opacity=".32"/>
+   <path d="${lightTrail}" stroke="url(#prism)" stroke-width="2"/>
+   <path d="${lightTrail}" pathLength="1" class="stream" stroke="#fff" stroke-width="3.5"/>
+  </svg>
+  <i class="flare"></i><i class="flare"></i><i class="flare"></i><i class="flare"></i><i class="flare"></i>
+ </div>`;
 function welcome(el,toggle){
  const todayJST=today();
  const weekday=['SUN','MON','TUE','WED','THU','FRI','SAT'][new Date(todayJST+'T00:00:00Z').getUTCDay()];
- el.innerHTML=`<section class="cover journal-cover">
+ el.innerHTML=`<section class="cover journal-cover">${lights}
   <div class="cover-copy">
    <h1><time datetime="${todayJST}" aria-label="${todayJST} JST"><span>${todayJST.slice(0,4)}</span>${todayJST.slice(5).replace('-','.')}<b>${weekday}</b></time></h1>
    <button class="primary" data-go="new">${icon('plus')}配信を記録</button>
@@ -176,7 +189,7 @@ function selectSession(el,ctx,id,go,demo){
  }
  select.onchange=show;show()
 }
-export function dashboard(el,{rows:source,demo,toggle,go,ready,onSummary}){
+export function dashboard(el,{rows:source,demo,bars,toggle,go,ready,onSummary}){
  if(!demo&&!source.length){welcome(el,toggle);if(!ready)el.querySelectorAll('[data-go]').forEach(b=>b.disabled=true);return}
  const all=(demo?demos():[...source]).sort((a,b)=>a.start.localeCompare(b.start));
  let p='30',period=dateRange('30'),q=emptyFilters(),tab=0,dispose=[],selected;
@@ -201,7 +214,7 @@ export function dashboard(el,{rows:source,demo,toggle,go,ready,onSummary}){
   const active=Object.entries(q).filter(([,v])=>v!=='');
   const dates=span(p==='all'?range(rows):period);
   const shortDates=dates.replace(/^(\d{4}\/)(.+ – )\1/, '$1$2');
-  el.innerHTML=`<div class="cover report-cover">
+  el.innerHTML=`<div class="cover report-cover">${lights}
     <h1>配信レポート</h1>
     <div class="rangebar"><span>${shortDates} · JST</span><b>${rows.length} 配信</b></div>
     ${demo?'<div class="demo-line"><p class="demoalert">デモ表示中・架空データ</p><button id="toggle">デモを終了</button></div>':`<button class="primary" data-go="new">${icon('plus')}配信を記録</button>`}
@@ -252,7 +265,7 @@ export function dashboard(el,{rows:source,demo,toggle,go,ready,onSummary}){
   const defaultGroup=tab===2||tab===0&&cur.newShare.n?'audience':'kind';
   const defaultKey=tab===3?(cur.gifts.n?'gifts':cur.received.n?'received':'amount'):cur.follows.n?'follows':cur.hours.n?'hours':'count';
   dispose.push(mountRing(out.querySelector('#mix'),{...ctx,filtered:active.length>0},ringState[tab]??={group:defaultGroup,key:defaultKey},openRow,demo));
-  if(out.querySelector('#trend'))dispose.push(trend(out.querySelector('#trend'),{rows,openRow,initial:['unique','','follows','received'][tab]}));
+  if(out.querySelector('#trend'))dispose.push(trend(out.querySelector('#trend'),{rows,openRow,initial:[demo&&bars?'follows':'unique','','follows','received'][tab]}));
   if(out.querySelector('#rank'))comparisonGroup(out.querySelector('#rank'),ctx,openRow,groupState[tab]??={key:tab===3?'incomeRate':'followRate',group:'kind'})
  }
  render();return clear

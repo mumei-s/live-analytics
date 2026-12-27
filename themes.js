@@ -1,9 +1,10 @@
+import {lightPicker} from './lights.js';
 import {dialog} from './ui.js';
 
 const key = 'live-analytics:theme';
 // 黒背景・白背景それぞれのアクセント。配色設定はこのアプリ内だけで保存する。
 const accents = [
-  ['pink',   'ピンク',   '#ff83b2', '#ae285b'],
+  ['pink',   'ピンク',   '#ff83b2', '#be155c'],
   ['rose',   'ローズ',   '#f497ab', '#a13b50'],
   ['gold',   'ゴールド', '#ffd27d', '#8c5b00'],
   ['silver', 'シルバー', '#bfc9db', '#53647a'],
@@ -65,7 +66,12 @@ export function initThemes(){
       return `<div class="palette-column" data-surface="${surface}" role="group" aria-label="${base}背景">
         <h3>${base}</h3>${buttons}</div>`;
     }).join('');
-    const content = dialog('表示テーマ', `<div class="palette-grid">${choices}</div>`);
+    const content = dialog('表示テーマ', `<label class="light-choice">光の演出
+      <select data-motion-select aria-label="光の演出">
+       <option value="auto">端末に合わせる</option><option value="on">オン</option><option value="off">オフ</option>
+      </select></label>
+      <div class="palette-grid">${choices}</div>`);
+    lightPicker(content);
     content.querySelector('.palette-grid').onclick = e => {
       const choice = e.target.closest('button[data-theme]');
       if(!choice) return;

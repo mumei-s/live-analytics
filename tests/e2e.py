@@ -359,12 +359,12 @@ def exercise(server, context):
     context.set_offline(True)
     page = open_page(controlled=True, offline=True)
     # All photo assets must decode without a network after the first install.
-    assert page.evaluate("""() => Promise.all(['studio.webp','console.webp','stage.webp','grooves.webp'].map(async name => {
+    assert page.evaluate("""() => Promise.all(['studio.webp','console.webp','stage.webp'].map(async name => {
         const img = new Image();
         img.src = './' + name;
         await img.decode();
         return img.naturalWidth > 0;
-    }))""") == [True] * 4
+    }))""") == [True] * 3
     chart()
     # Open the public demo from another tab with real records present.
     preview = context.new_page()

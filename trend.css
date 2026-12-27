@@ -1,0 +1,51 @@
+/* The plot follows the selected accent. The glints use the same cool and
+   warm reflection colors as the polished facets, with a lighter night edge. */
+:is(#trend,#scatter){
+ --gem-main:var(--pink);--gem-cool:#7048dd;--gem-light:#a594ff;
+ --gem-blue:#7af7ff;--gem-bright:#ff71bc;--gem-dark:#47195c;
+}
+:root[data-theme$="-pink"] :is(#trend,#scatter){--gem-main:#f52285}
+:root[data-surface=black] :is(#trend,#scatter){
+ --gem-main:var(--pink);--gem-cool:#9d77ff;--gem-light:#b9abff;--gem-bright:#ff90bd;
+}
+#trend .gem-surface,#trend .gem-flare,#trend .gem-run{pointer-events:none}
+#trend .gem-run{opacity:0;stroke-dasharray:.06 1;stroke-linecap:round}
+#trend .gem-flare{opacity:.9;transform-box:fill-box;transform-origin:center}
+#trend .gem-face{opacity:.62}
+#trend .picked+.gem-surface .gem-face{fill:var(--gem-main);opacity:1}
+#trend .picked+.gem-surface .gem-flare{display:none}
+#trend .picked+.gem-surface .gem-cap{stroke:#fff;stroke-width:.85}
+#trend .gem-glass{opacity:.29}
+#trend .picked+.gem-surface .gem-glass{opacity:.1}
+#scatter .scatter-frame{position:relative;margin-block:15px}
+#scatter .scatter-frame canvas{margin:0}
+#scatter .scatter-spark{
+ position:absolute;height:15px;width:15px;pointer-events:none;margin:-12px 0 0 -12px;
+ filter:drop-shadow(0 0 2px var(--gem-main));
+}
+#scatter .scatter-spark::after{
+ display:block;content:"";width:100%;height:100%;background:white;
+ clip-path:polygon(50% 0,56% 42%,100% 50%,56% 56%,50% 100%,43% 56%,0 50%,43% 42%);
+}
+@keyframes trend-glide{
+ 0%{opacity:0;stroke-dashoffset:.08}
+ 6%,53%{opacity:.94}
+ 63%,100%{opacity:0;stroke-dashoffset:-1}
+}
+@keyframes trend-shine{
+ 0%,62%,100%{opacity:.34;transform:scale(.64)}
+ 75%{opacity:1;transform:scale(1.14)}
+ 92%{opacity:.5;transform:scale(.82)}
+}
+@keyframes trend-reflect{
+ 0%,62%,87%,100%{opacity:.29}
+ 75%{opacity:.83}
+}
+:root[data-motion="on"] #trend.in-light .gem-run{animation:trend-glide 5.8s ease-in-out infinite}
+:root[data-motion="on"] #trend.in-light .gem-flare,
+:root[data-motion="on"] #scatter.in-light .scatter-spark::after{
+ animation:trend-shine 4.2s ease-in-out var(--glint-delay,-1.5s) infinite
+}
+:root[data-motion="on"] #trend.in-light .gem-surface[style] .gem-glass{
+ animation:trend-reflect 4.2s ease-in-out var(--glint-delay) infinite
+}

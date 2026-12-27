@@ -70,8 +70,33 @@ function timelineLabels(rows,x,slot,h,soloDay){
  return visible.sort((a,b)=>a-b).map(i=>tag(x(i),h-4,dates[i],'middle',i===slot)).join('')
 }
 
-// One point per session. End the stroke and fill separately at every gap.
-// Isolated observations remain visible even in very dense windows.
+// A single set of reflections per chart. Coordinates in user space keep the
+// color and photograph continuous across segments and between columns.
+function materials(id,left,right){
+ const gradient=(name,stops,axis='')=>`<linearGradient id="${id}-${name}" ${axis}>${stops.map(([x,color,alpha=1])=>`<stop offset="${x}" stop-color="${color}" stop-opacity="${alpha}"/>`).join('')}</linearGradient>`;
+ const screen=`gradientUnits="userSpaceOnUse" x1="${left}" x2="${right}"`;
+ const hot='var(--gem-main)',bright='var(--gem-bright)',cool='var(--gem-cool)',blue='var(--gem-blue)',light='var(--gem-light)',shadow='var(--gem-dark)';
+ return gradient('ridge',[[0,cool],[.29,hot],[.59,cool],[.8,bright],[1,hot]],screen)
+  +gradient('glaze',[[0,cool,.51],[.18,blue,.19],[.43,hot,.28],[.68,cool,.43],[.94,bright,.21],[1,hot,.3]],screen)
+  +gradient('face',[[0,cool],[.3,hot],[.6,cool],[.8,bright],[1,hot]],screen)
+  +gradient('cap',[[0,blue],[.35,'white'],[.6,bright],[1,light]],'x1="0" x2=".85" y1=".1" y2="1"')
+  +gradient('side',[[0,shadow,.5],[.4,shadow,.85],[1,cool,.78]])
+  +gradient('glass',[[0,'#fff',.64],[.13,'#fff',.09],[.21,'#fff',.87],[.43,'#fff',.04],[.79,light,.36],[1,'#fff',.8]])
+  +`<radialGradient id="${id}-jewel" cx=".32" cy=".24" r=".83">
+    <stop stop-color="#fff"/><stop offset=".21" stop-color="${bright}"/>
+    <stop offset=".6" stop-color="${hot}"/><stop offset=".82" stop-color="${cool}"/>
+    <stop offset="1" stop-color="${blue}"/></radialGradient>`
+}
+
+function sparkle(x,y,size,phase=0){
+ return `<g transform="translate(${x} ${y}) scale(${size/10})" pointer-events="none">
+  <path class="gem-flare" style="--glint-delay:${phase-3}s"
+   d="M0-10Q.7-.9 9 0Q.7.9 0 10Q-.7.9-9 0Q-.7-.9 0-10Z" fill="white" stroke="var(--gem-main)" stroke-width=".4"/>
+ </g>`
+}
+
+// Every layer closes at the same observed point. No lines, glints or
+// reflections cross an interval where the measurement is missing.
 function trace(vals,x,y,bottom,shade){
  let path='',first=0,out='';
  for(let i=0;i<=vals.length;i++){
@@ -80,36 +105,60 @@ function trace(vals,x,y,bottom,shade){
    path+=(path?'L':'M')+x(i)+' '+y(vals[i])
   }else if(path){
    if(i-first===1){
-    out+=`<circle cx="${x(first)}" cy="${y(vals[first])}" r="2.8" fill="var(--pink)"/>`;
+    out+=`<circle cx="${x(first)}" cy="${y(vals[first])}" r="3.9" fill="url(#${shade}-jewel)"/>`;
    }else{
-    out+=`<path d="${path}V${bottom}H${x(first)}Z" fill="url(#${shade})"/>
-     <path d="${path}" fill="none" stroke="var(--panel)" stroke-opacity=".9" stroke-width="4.1" stroke-linejoin="round"/>
-     <path d="${path}" fill="none" stroke="var(--pink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
-    // Keep the individual points legible when there is room for them.
-    if(x(1)-x(0)>32)for(let k=first;k<i;k++){
-     out+=`<circle cx="${x(k)}" cy="${y(vals[k])}" r="2.8" stroke="var(--panel)" stroke-width="1" fill="var(--pink)"/>`
+    const area=path+'V'+bottom+'H'+x(first)+'Z';
+    out+=`<path d="${area}" fill="url(#${shade})"/>
+     <path d="${area}" fill="url(#${shade}-glaze)"/>
+     <g stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path d="${path}" stroke="url(#${shade}-ridge)" stroke-opacity=".22" stroke-width="7"/>
+      <path d="${path}" stroke="url(#${shade}-ridge)" stroke-width="3.6"/>
+      <path d="${path}" stroke="#fff" opacity=".62" transform="translate(0 -0.65)" stroke-width="1"/>
+      ${i-first>=3?`<path class="gem-run" d="${path}" pathLength="1" stroke="white" stroke-width="2.4"/>`:''}
+     </g>`;
+    if(x(1)-x(0)>31)for(let k=first;k<i;k++){
+     out+=`<circle cx="${x(k)}" cy="${y(vals[k])}" r="3.3" stroke="var(--panel)" stroke-width="1" fill="url(#${shade}-jewel)"/>`
     }
    }
    path=''
   }
  }
- return out
+ // Anchor a few highlights directly to the highest measured crests.
+ const peaks=vals.map((v,i)=>i).filter(i=>vals[i]>0&&vals[i-1]!=null&&vals[i+1]!=null&&vals[i-1]<vals[i]&&vals[i]>vals[i+1]).sort((a,b)=>vals[b]-vals[a]);
+ const spots=[];
+ for(const i of peaks){
+  if(spots.every(k=>Math.abs(x(k)-x(i))>76))spots.push(i);
+  if(spots.length===3)break
+ }
+ return out+spots.sort((a,b)=>a-b).map((i,j)=>sparkle(x(i),y(vals[i]),8.5,j*.63)).join('')
 }
 
 function columns(vals,x,y,bottom,width,shade){
  return vals.map((v,i)=>{
   if(v==null)return '';
-  const color=v===0?'var(--pink)':`url(#${shade})`;
-  // A measured zero is a tick on the baseline. A missing observation has no mark.
-  const height=bottom-y(v);
-  return `<rect x="${x(i)-width/2}" y="${height?y(v):bottom-.6}" width="${width}" height="${height||1.2}"
-   data-bar="${i}" fill="${color}"/>
-   ${height?`<path d="M${x(i)-width/2} ${y(v)+Math.min(1,height/2)}h${width}" stroke="var(--pink)" stroke-width="${Math.min(2,height)}"/>`:''}`
+  const top=y(v),height=bottom-top;
+  if(!height)return `<rect x="${x(i)-width/2}" y="${bottom-.6}" width="${width}" height="1.2" data-bar="${i}" fill="var(--pink)"/>`;
+  // Orthographic cut crystal. The back edge is exactly the data height.
+  // Collapse both depth components for very small values.
+  const dx=Math.min(width*.23,5,height*.36),dy=dx*.65;
+  const l=x(i)-width/2,r=l+width,f=r-dx,t=top+dy;
+  const cap=`M${l} ${t}L${l+dx} ${top}H${r}L${f} ${t}Z`;
+  const side=`M${f} ${t}L${r} ${top}V${bottom-dy}L${f} ${bottom}Z`;
+  const face=`M${l} ${t}H${f}V${bottom}H${l}Z`;
+  return `<rect x="${l}" y="${t}" width="${f-l}" height="${height-dy}" data-bar="${i}" fill="url(#${shade})"/>
+   <g class="gem-surface" ${vals.length<=40?`style="--glint-delay:${i/vals.length*2.4-3}s"`:''}>
+    <path d="${face}" class="gem-face" fill="url(#${shade}-face)"/>
+    <path d="${face}" class="gem-glass" fill="url(#${shade}-glass)"/>
+    <path d="${side}" fill="url(#${shade}-face)"/>
+    <path d="${side}" fill="url(#${shade}-side)"/>
+    <path d="${cap}" class="gem-cap" fill="url(#${shade}-cap)" stroke="url(#${shade}-face)" stroke-width=".5"/>
+    ${height>12&&i%Math.ceil(vals.length/4)===0?sparkle(f,t,7,i/vals.length*2.4):''}
+   </g>`
  }).join('')
 }
 
 // Keep the selected value in a separate margin so it never covers the data.
-function readout(px,py,value,w,left,base,bars){
+function readout(px,py,value,w,left,base,bars,shade){
  const number=amount(value);
  if(value==null)return tag(clamp(px,21,w-21),18,number,'middle',true);
  const size=clamp(Math.floor((w-left-10)/(number.length*.65)),12,19);
@@ -118,10 +167,10 @@ function readout(px,py,value,w,left,base,bars){
  return `<text x="${mid}" y="19" text-anchor="middle" font-size="${size}" font-weight="650"
   letter-spacing="-.025em" fill="var(--pink)">${esc(number)}</text>
  <path d="M${mid} 25 L${px} 32 V${py}" stroke="var(--pink)" stroke-opacity=".55" fill="none" ${bars?'stroke-dasharray="2 3"':''}/>
- ${bars?'':`
+ ${bars?value>0?sparkle(px,py,8.5):'':`
   <path d="M${px} ${py} V${base}" stroke="#fff" stroke-opacity=".86" stroke-width="1.3"/>
   <circle cx="${px}" cy="${py}" r="10" fill="var(--pink)" fill-opacity=".17"/>
-  <circle cx="${px}" cy="${py}" r="5.8" fill="var(--pink)" stroke="var(--panel)" stroke-width="2.4"/>`}`
+  <circle cx="${px}" cy="${py}" r="7.2" fill="url(#${shade}-jewel)" stroke="var(--panel)" stroke-width="1.7"/>${sparkle(px-4,py-4,6.7)}`}`
 }
 
 // Large data sets are drawn in windows; calculations still use every session.
@@ -184,7 +233,7 @@ export function trend(el,{rows,initial='unique',openRow}){
    let svg=`<defs><pattern id="${shade}" x="${left}" y="${top}" width="${iw}" height="${ih}" patternUnits="userSpaceOnUse">
     <path d="M0 0h${iw}v${ih}H0Z" fill="var(--pink)"/>
     <image href="./stage.webp" width="${iw}" height="${ih}" preserveAspectRatio="xMidYMax slice" class="stage-photo"/>
-    </pattern></defs>`;
+    </pattern>${materials(shade,left,right)}</defs>`;
    // A single reading has no interval. Use a faint full-plot backdrop,
    // independent of the reading, and leave the only mark at its exact time.
    if(n===1&&!bars)svg+=`<path d="M${left} ${top}h${iw}v${ih}H${left}Z" fill="url(#${shade})" opacity=".12"/>`;
@@ -200,7 +249,7 @@ export function trend(el,{rows,initial='unique',openRow}){
   }
   const {x,y,axisLeft,bottom,soloDay,reading}=geometry;
   reading.innerHTML=timelineLabels(rows.slice(start,last),x,selected,h,soloDay)
-    +readout(x(selected),y(vals[selected]??0),vals[selected],w,axisLeft,bottom,bars);
+    +readout(x(selected),y(vals[selected]??0),vals[selected],w,axisLeft,bottom,bars,shade);
   if(bars){
    plot.querySelector('.picked')?.classList.remove('picked');
    plot.querySelector(`[data-bar="${selected}"]`)?.classList.add('picked')
@@ -245,7 +294,7 @@ export function scatter(el,{rows,openRow}){
  const pairs=rows.map(row=>({row,x:metric(row,'hours'),y:metric(row,'follows')})).filter(p=>p.x!=null&&p.y!=null);
  el.innerHTML=`<h2>配信時間と新規フォロー</h2><p class="muted">1点が1配信　有効 ${pairs.length}/${rows.length}配信</p>`;
  if(!pairs.length){el.insertAdjacentHTML('beforeend','<p class="no-value">分析不可・未入力</p>');return}
- el.insertAdjacentHTML('beforeend','<div class="between muted chartlegend"></div><canvas class="scatter"></canvas><div class="between"><select aria-label="散布図の配信"></select><button>詳細 →</button></div>');
+ el.insertAdjacentHTML('beforeend','<div class="between muted chartlegend"></div><div class="scatter-frame"><canvas class="scatter"></canvas><i class="scatter-spark" aria-hidden="true"></i></div><div class="between"><select aria-label="散布図の配信"></select><button>詳細 →</button></div>');
  const plot=el.querySelector('canvas'),select=el.querySelector('select'),legend=el.querySelector('.chartlegend');
  const hours=axis(pairs.reduce((v,p)=>Math.max(v,p.x),0),4),people=axis(pairs.reduce((v,p)=>Math.max(v,p.y),0),4,true);
  let index=pairs.length-1,g;
@@ -264,7 +313,7 @@ export function scatter(el,{rows,openRow}){
   const left=Math.max(...labels.map(t=>c.measureText(t).width),19)+11,right=w-25,top=14,bottom=h-27;
   const x=v=>left+(right-left)*(v/hours.hi),y=v=>bottom-(bottom-top)*(v/people.hi);
   g={x,y};
-  const border=color('border'),accent=color('pink'),muted=color('muted');
+  const border=color('border'),accent=color('gem-main'),muted=color('muted');
   for(const t of people.ticks){
    c.globalAlpha=t ? .58 : 1;c.fillStyle=border;c.fillRect(left,y(t),right-left,1);
    c.globalAlpha=1;c.fillStyle=muted;c.fillText(compact(t),left-9,y(t))
@@ -275,19 +324,23 @@ export function scatter(el,{rows,openRow}){
   c.fillStyle=accent;c.globalAlpha=.35;
   c.fillRect(left,py,px-left,1);c.fillRect(px,py,1,bottom-py);
   function point(p,r){c.beginPath();c.arc(x(p.x),y(p.y),r,0,2*Math.PI);c.fill()}
-  const radius=pairs.length>200?2.5:4.8;
+  const radius=pairs.length>200?2.5:5.3;
+  const cool=color('gem-cool'),bright=color('gem-bright'),blue=color('gem-blue');
+  const sparkleAt=el.querySelector('.scatter-spark');
+  sparkleAt.style.left=px+'px';sparkleAt.style.top=py+'px';
   function pearl(p,r){
    const px=x(p.x),py=y(p.y);
    const light=c.createRadialGradient(px-.32*r,py-.4*r,0,px,py,r);
-   light.addColorStop(0,'#fff');light.addColorStop(.28,accent);
-   light.addColorStop(.8,accent);light.addColorStop(1,color('text'));
+   light.addColorStop(0,'#fff');light.addColorStop(.21,bright);
+   light.addColorStop(.53,accent);light.addColorStop(.84,cool);
+   light.addColorStop(1,blue);
    c.fillStyle=light;point(p,r)
   }
-  c.globalAlpha=pairs.length>200 ? .25 : .76;
+  c.globalAlpha=pairs.length>200 ? .25 : .88;
   for(const p of pairs)pairs.length>200?point(p,radius):pearl(p,radius);
   c.fillStyle=accent;c.globalAlpha=.17;point(selected,13);
-  c.globalAlpha=1;c.fillStyle=color('panel');point(selected,8);
-  pearl(selected,6.5);
+  c.globalAlpha=1;c.fillStyle=color('panel');point(selected,9.8);
+  pearl(selected,8);
   // Readings remain visible when the native select truncates on a phone.
   legend.innerHTML=`<span>横軸　<b style="color:var(--pink)">${fmt(selected.x)} 時間</b></span>
    <span>縦軸　<b style="color:var(--pink)">${fmt(selected.y)} 人</b></span>`;

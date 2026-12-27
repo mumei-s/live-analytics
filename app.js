@@ -1,3 +1,4 @@
+import {initLights} from './lights.js';
 import {initThemes} from './themes.js';
 import {shareDialog} from './sharing.js';
 import {servicePanel,forgetService} from './profile.js';
@@ -49,6 +50,7 @@ $('home').onclick=async()=>{
  <dt>パソコン</dt><dd>アドレスバーのインストールアイコン、またはブラウザのメニューを確認してください。</dd>
  <dt>端末内の記録</dt><dd>ブラウザや起動方法を変えると、保存場所が変わることがあります。先に「データ」でJSONを保存してください。</dd></dl>`)
 };
+initLights();
 initThemes();
 let timer;
 export function toast(msg){
@@ -71,7 +73,7 @@ function showManage(){
  view.innerHTML='<div id="servicepref"></div><div id="manager"></div>';
  servicePanel($('servicepref'),{compact:true});manage($('manager'),{rows,commit})
 }
-function go(name='dash',id){
+function go(name='dash',id,bars=false){
  if(!ready&&name!=='dash')return;
  if(saving)return;
  if(view?.isDirty?.()&&!confirm('未保存の入力があります。変更を破棄して移動しますか？'))return;
@@ -90,7 +92,7 @@ function go(name='dash',id){
  else if(name==='history')historyList(view,ctx);
  else if(name==='manage')showManage();
  else if(name==='replay'&&row)replay(view,ctx);
- else cleanup=dashboard(view,{...ctx,toggle:()=>{demo=!demo;go()},ready,onSummary:value=>{snapshot=value}});
+ else cleanup=dashboard(view,{...ctx,bars,toggle:()=>{demo=!demo;go()},ready,onSummary:value=>{snapshot=value}});
  window.scrollTo(0,0)
 }
 document.addEventListener('click',e=>{
@@ -111,11 +113,12 @@ async function start(){
   $('retry').onclick=()=>location.reload();
  }
  // The demo link is a one-time view. A reload must return to real data.
- if(location.hash==='#demo'){
+ const bars=location.hash==='#bars';
+ if(bars||location.hash==='#demo'){
   demo=true;
   history.replaceState(history.state,'',location.pathname+location.search)
  }
- go()
+ go('dash',null,bars)
 }
 start();
 $('offline').textContent='端末内保存';

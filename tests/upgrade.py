@@ -134,6 +134,13 @@ def exercise(context, server, old_root):
     new.wait_for_url(url, wait_until='domcontentloaded', timeout=30000)
     after = check_release(new, url)
     assert after and before.isdisjoint(after), 'The old app cache was not replaced'
+    new.goto(url + 'update.html#bars', wait_until='commit')
+    expect(new.locator('.demoalert')).to_be_visible(timeout=18000)
+    expect(new.locator('#trend [data-bar]').first).to_be_visible()
+    expect(new.locator('#mix .mix-wheel.finished')).to_be_visible()
+    assert new.url == url
+    new.reload()
+    assert check_release(new, url) == after
     old.bring_to_front()
     expect(draft).to_have_value(DRAFT)
     assert draft_node.evaluate('field => field.isConnected'), 'Draft form was recreated'
