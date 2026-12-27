@@ -68,6 +68,14 @@ async function commit(next,options){
   if(current==='manage')showManage();
  }finally{saving=false}
 }
+async function readAnalysisRecords(){
+ if(saving)throw Error('保存中です。');
+ const loaded=await load();
+ const changed=revision!==loaded.revision;
+ rows=loaded.rows;revision=loaded.revision;
+ if(changed)setTimeout(()=>{if(current==='dash'&&!demo)go('dash')},0);
+ return rows.length
+}
 const labels={new:'配信を記録',edit:'記録を編集',history:'配信履歴',manage:'データ管理',replay:'配信内の動き'};
 function showManage(){
  view.innerHTML='<div id="servicepref"></div><div id="manager"></div>';
@@ -92,7 +100,7 @@ function go(name='dash',id,bars=false){
  else if(name==='history')historyList(view,ctx);
  else if(name==='manage')showManage();
  else if(name==='replay'&&row)replay(view,ctx);
- else cleanup=dashboard(view,{...ctx,bars,toggle:()=>{demo=!demo;go()},ready,onSummary:value=>{snapshot=value}});
+ else cleanup=dashboard(view,{...ctx,bars,toggle:()=>{demo=!demo;go()},ready,onStart:readAnalysisRecords,onSummary:value=>{snapshot=value}});
  window.scrollTo(0,0)
 }
 document.addEventListener('click',e=>{
