@@ -1,80 +1,66 @@
-/* Theme variables also apply to each swatch in the picker. */
-[data-theme=soft]{--warn:#e9bf8e;--accentink:#240e1b}
-[data-theme=ocean]{--warn:#ffce95}
-[data-theme=coral]{
-  --bg:#160f12;--panel:#23191b;--sub:#302225;--border:#493338;
-  --text:#f1e4e0;--muted:#c4aaaa;--accentink:#2a100e;
-  --pink:#ff8b81;--blue:#91baff;--green:#6ed4b2;--warn:#ebcb74;
+/* Base colors are shared with the samples. Canvas also reads the root variables. */
+:root,.palette-column[data-surface=black]{
+  color-scheme:dark;
+  --bg:#15111b;--panel:#211925;--sub:#2a212f;--border:#433346;
+  --text:#fff4f9;--muted:#c9b3c8;--accentink:#280c1b;
+  --pink:#ff83b2;--blue:#a5bad5;--green:#9ec5b5;--warn:#dbbf97;
 }
-[data-theme=amber]{
-  --bg:#15110d;--panel:#231c14;--sub:#30261c;--border:#493a29;
-  --text:#eee5d8;--muted:#bcad98;--accentink:#271504;
-  --pink:#ffb461;--blue:#9bb2ff;--green:#7bd9b4;--warn:#ff91ae;
+:root[data-surface=white],.palette-column[data-surface=white]{
+  color-scheme:light;
+  --bg:#faf9fb;--panel:#ffffff;--sub:#f5f2f6;--border:#e1d9e3;
+  --text:#25212b;--muted:#62576a;--accentink:#ffffff;
+  --pink:#ae285b;--blue:#465e80;--green:#306453;--warn:#795728;
 }
-[data-theme=lemon]{
-  --bg:#13130f;--panel:#202018;--sub:#2c2b20;--border:#404032;
-  --text:#ecebda;--muted:#bcb8a0;--accentink:#221d01;
-  --pink:#ecd86e;--blue:#b6a5ff;--green:#68d1c9;--warn:#ffa084;
-}
-[data-theme=leaf]{
-  --bg:#10130e;--panel:#1a2117;--sub:#262d20;--border:#3b4631;
-  --text:#e4eadc;--muted:#aebb9f;--accentink:#152004;
-  --pink:#afd86d;--blue:#b6a1ff;--green:#66d8c4;--warn:#ffac83;
-}
-[data-theme=emerald]{
-  --bg:#0c1411;--panel:#15211d;--sub:#1c3028;--border:#304a3f;
-  --text:#e0efe8;--muted:#9fbab0;--accentink:#042413;
-  --pink:#64da9a;--blue:#a9aaff;--green:#6bceef;--warn:#efba78;
-}
-[data-theme=teal]{
-  --bg:#0b1316;--panel:#122226;--sub:#1a2f34;--border:#2c484f;
-  --text:#ddecf0;--muted:#9db8be;--accentink:#032426;
-  --pink:#62d7d9;--blue:#eba1cf;--green:#adcf78;--warn:#f3b977;
-}
-[data-theme=indigo]{
-  --bg:#0f1020;--panel:#191b30;--sub:#222644;--border:#363e61;
-  --text:#e2e6fa;--muted:#a8afca;--accentink:#0b1438;
-  --pink:#99a8ff;--blue:#f69fbd;--green:#75d9bf;--warn:#efc26f;
-}
-[data-theme=lavender]{
-  --bg:#140f1b;--panel:#21192e;--sub:#302341;--border:#47375c;
-  --text:#ebe3f7;--muted:#baa9cf;--accentink:#200b36;
-  --pink:#ce9eff;--blue:#80c8f2;--green:#8cdaae;--warn:#f3b377;
-}
-[data-theme=silver]{
-  --bg:#101315;--panel:#1c2023;--sub:#272c31;--border:#3b444a;
-  --text:#e1e5e9;--muted:#a9b3bc;--accentink:#151a1f;
-  --pink:#c7d0da;--blue:#83b4ee;--green:#7bc4a0;--warn:#eab689;
-}
+:root[data-surface=white] .danger{color:#a02b42;border-color:#c88b97}
+:root[data-surface=white] input::placeholder,
+:root[data-surface=white] textarea::placeholder{color:var(--muted);opacity:1}
+:root[data-surface=black] .hm-1{--hm-pct:15%}
+:root[data-surface=black] .hm-2{--hm-pct:24%}
+:root[data-surface=black] .hm-3{--hm-pct:34%;--hm-ink:#ffffff}
+:root[data-surface=white] .hm-3{--hm-pct:48%;--hm-ink:var(--text)}
+:root[data-surface=white] .hm-4{--hm-pct:92%}
+
 .palette-grid{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
 }
-.palette-grid button{
-  display:grid;grid-template-columns:minmax(0,1fr);width:100%;
-  padding:9px 10px;gap:5px;text-align:left;font-size:13px;line-height:1.45;
-  border:1px solid var(--border);border-radius:11px;color:var(--text);
-  background:linear-gradient(110deg,var(--sub),var(--bg));
+.palette-column{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:5px;
+  padding:10px;border-radius:13px;border:1px solid var(--border);
+  background:var(--bg);color:var(--text);
 }
-.palette-grid button[aria-pressed=true]{
-  border-color:var(--pink);box-shadow:inset 0 0 0 1px var(--pink);
+.palette-column h3{
+  font-size:14px;text-align:center;font-weight:700;margin:1px 0 5px;line-height:1.5;
 }
-.palette-strip{
-  display:grid;grid-template-columns:2.5fr 1.4fr 1fr 1fr 16px;
-  gap:3px;align-items:center;
+.palette-column button{
+  display:grid;grid-template-columns:16px minmax(0,1fr) 16px;align-items:center;
+  padding:8px 12px;min-height:44px;width:100%;gap:9px;
+  text-align:left;color:var(--text);font-size:14px;line-height:1.4;
+  border:1px solid var(--border);border-radius:9px;background:var(--panel);
 }
-.palette-strip span{height:9px;border-radius:2px}
-.palette-strip span:first-child{background:var(--pink);border-radius:6px 2px 2px 6px}
-.palette-strip span:nth-child(2){background:var(--blue)}
-.palette-strip span:nth-child(3){background:var(--green)}
-.palette-strip span:nth-child(4){background:var(--warn);border-radius:2px 6px 6px 2px}
-.palette-grid [aria-pressed=false] svg{visibility:hidden}
-@media(min-width:485px){
-  .palette-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.palette-column button:hover:not(:disabled),
+.palette-column button:focus-visible{border-color:var(--swatch);color:var(--text);outline-color:var(--swatch)}
+.palette-dot{display:block;width:16px;height:16px;border-radius:50%;background:var(--swatch)}
+.palette-column button[aria-pressed=true]{
+  border-color:var(--swatch);box-shadow:inset 0 0 0 1px var(--swatch);
+  background:color-mix(in srgb,var(--swatch) 10%,var(--panel));
 }
-@media(max-width:355px),(min-width:485px) and (max-width:530px){
-  .palette-grid button{font-size:12px;padding:8px 7px}
+.palette-column svg{color:var(--swatch)}
+.palette-column [aria-pressed=false] svg{visibility:hidden}
+@media(max-width:430px){
+  .palette-grid{gap:7px}
+  .palette-column{padding:7px}
+  .palette-column button{font-size:13px;gap:6px;padding-inline:8px}
 }
-@media(max-height:610px){
+@media(max-width:355px){
   .palette-grid{gap:6px}
-  .palette-grid button{padding-block:6px;gap:3px}
+  .palette-column{padding:5px}
+  .palette-column button{font-size:12px;gap:5px;padding-inline:6px;grid-template-columns:13px minmax(0,1fr) 14px}
+  .palette-dot{width:13px;height:13px}
+  .palette-column svg{width:14px;height:14px}
+}
+@media(max-height:645px){
+  dialog:has(.palette-grid){padding-block:8px}
+  dialog:has(.palette-grid) .dhead{margin-bottom:8px}
+  .palette-column{row-gap:4px;padding-block:6px}
+  .palette-column h3{margin:0 0 2px}
 }

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self'; style-src 'unsafe-inline'; worker-src 'self'; connect-src 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0e0e13">
+<title>最新版を開く | LIVE ANALYTICS</title>
+<style>
+*{box-sizing:border-box}
+body{min-height:100vh;min-height:100dvh;margin:0;padding:16px;display:grid;place-items:center;background:#0e0e13;color:#f7f6fb;font:15px/1.65 -apple-system,BlinkMacSystemFont,sans-serif}
+main{width:min(100%,430px);background:#18181f;border:1px solid #30303c;border-radius:18px;padding:clamp(16px,6vw,30px)}
+b{color:#ff75aa;font-size:13px;letter-spacing:.1em}
+h1{font-size:20px;margin:14px 0 8px}p{margin:0;color:#babac9}
+a,button{display:block;font:inherit;border:0;border-radius:12px;text-decoration:none;width:100%;text-align:center;margin-top:15px;padding:10px;background:#282834;color:#fff;cursor:pointer}
+button{background:#ff75aa;color:#260916;font-weight:bold}
+[hidden]{display:none}
+</style>
+<script src="./update.js" defer></script>
+</head>
+<body>
+<main>
+<b>LIVE ANALYTICS</b>
+<div role="status"><h1 id="state">最新版を開いています…</h1>
+<p id="detail">配信記録と設定はそのまま残ります。開いている他の画面は再読み込みしません。</p></div>
+<div id="actions" hidden><button id="retry">もう一度確認</button><a href="./">現在のバージョンを開く</a></div>
+<noscript><a href="./">LIVE ANALYTICS に戻る</a></noscript>
+</main>
+</body>
+</html>

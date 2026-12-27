@@ -1,14 +1,18 @@
 // Restrict every cache operation and fetch to this application.
 const root = self.registration.scope;
 const family = 'live-analytics::'+root+'::';
-const version = family+'1.1.1';
-const assets = ['./','app.js','themes.js','themes.css','sharing.js','sharing.css','card.js','profile.js','style.css','entry.js','entry.css','metrics.js','data.js',
+const release='1.2.0';
+const version=family+release;
+const assets = ['./','app.js','themes.js','themes.css','sharing.js','sharing.css','card.js','breakdown.js','rings.js','rings.css','ring-card.js','profile.js','style.css','entry.js','entry.css','metrics.js','data.js',
   'manage.js','manage.css','heat.js','heat.css','replay.js','replay.css','charts.js','dashboard.js','ui.js','manifest.webmanifest',
   'apple-touch-icon.png','icon-192.png','icon-512.png','logo.svg'].map(v=>new URL(v,root).href);
 self.addEventListener('install', e=>e.waitUntil((async()=>{
   const c=await caches.open(version);
   const policy=self.registration.active?'no-cache':'force-cache';
   await c.addAll(assets.map(u=>new Request(u,{cache:policy})));
+  // All modules are loaded at startup. The next navigation can use the complete
+  // release even with an older editor open. Never navigate existing clients.
+  await self.skipWaiting();
 })()));
 self.addEventListener('activate', e=>e.waitUntil((async()=>{
   for(const k of await caches.keys()) if(k.startsWith(family)&&k!==version) await caches.delete(k);
@@ -20,4 +24,7 @@ self.addEventListener('fetch', e=>{
   const target=u.href===root+'index.html'?assets[0]:u.href;
   if(!assets.includes(target))return;
   e.respondWith(caches.open(version).then(async c=>(await c.match(target))||fetch(e.request)));
+});
+self.addEventListener('message',event=>{
+  if(event.data==='live-analytics:release' && event.ports[0])event.ports[0].postMessage(release);
 });

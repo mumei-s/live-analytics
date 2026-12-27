@@ -78,6 +78,11 @@ def exercise(browser, server, supported):
 
     page.locator('[data-app="1"]').tap()
     assert not attempts()
+    expect(page.locator('[data-creator],[data-report]')).to_have_count(0)
+    expect(page.locator('#dialog')).to_be_hidden()
+    expect(page.locator('#firstapp')).not_to_contain_text("アプリ名を伝える")
+    expect(page.locator('#share')).to_be_visible()
+    page.locator('#nav [data-go=manage]').tap()
     page.locator("[data-creator]").tap()
     for w in (320, 390, 768, 1280):
         page.set_viewport_size({"width": w, "height": 568 if w == 320 else 844})

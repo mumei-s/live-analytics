@@ -4,6 +4,7 @@ import {fmt,esc,opt,today,dateLabel,metricNames as names,unitName,metricOptions,
 import {exportSummaryCSV,exportCSV} from './data.js';
 import {trend,scatter,metricColor} from './charts.js';
 import {heat} from './heat.js';
+import {mountRing} from './rings.js';
 import {replay} from './replay.js';
 
 const tabs=['概要','企画・時間','獲得','収益','配信内'];
@@ -121,13 +122,6 @@ function deeper(ctx){
  }).join('')+'<div class="between">'+['watchMinutes','avgSeconds'].map(k=>`<div><small>${names[k]}</small><h3>${fmt(totals[k].value)} ${unitName(k)}</h3><small>有効 ${totals[k].n}件</small></div>`).join('')+'</div>':'<p class="no-value">分析不可・未入力</p>'}
  <p class="minor">継続率は開始時と同じ対象者で計算。途中参加者を含む同時視聴の増減からは算出しません。</p></section>`
 }
-function composition(ctx){
- const {cur}=ctx;
- const a=cur.newShare,b=cur.repeatShare;
- return `<section class="panel composition"><h2>視聴者の内訳</h2><p class="muted">新規・リピーター両方の記録 · 有効 ${a.n}/${ctx.rows.length}配信</p>
- ${a.value==null?'<p class="no-value">分析不可・未入力</p>':`<div class="splitbar"><div style="width:${a.value}%"></div></div><div class="between"><span><i class="dot"></i>新規 <b>${fmt(a.value)}%</b></span><span><i class="dot blue"></i>リピーター <b>${fmt(b.value)}%</b></span></div>`}
- <p class="minor">配信をまたぐ人物の重複や、初見の人が次回も来たかは判定できません。</p></section>`
-}
 function comparisonGroup(el,ctx,openRow,state){
  const keys=['followRate','follows','unique','conversion','fresh','repeat','views','comments','gifts','amount','giftRate','received','incomeRate','hours','watchMinutes','avgSeconds','chatters','gifters','impressions','clicks','retentionStart','retentionEnd','ctr','retention','chatterRate','gifterRate'];
  el.innerHTML=`<div class="between"><h2>グループ別の比較</h2><div class="line"><select aria-label="比較グループ">${opt('kind','企画',state.group)}${opt('slot','時間帯',state.group)}${opt('app','アプリ',state.group)}</select><select aria-label="比較指標">${metricOptions(keys,state.key)}</select></div></div><div class="rank"></div>`;
@@ -184,7 +178,7 @@ export function dashboard(el,{rows:source,demo,toggle,go,ready,onSummary}){
  if(!demo&&!source.length){welcome(el,toggle);if(!ready)el.querySelectorAll('[data-go]').forEach(b=>b.disabled=true);return}
  const all=(demo?demos():[...source]).sort((a,b)=>a.start.localeCompare(b.start));
  let p='30',period=dateRange('30'),q=emptyFilters(),tab=0,dispose=[],selected;
- const groupState={},heatState={};
+ const groupState={},heatState={},ringState={};
  function clear(){dispose.forEach(fn=>fn?.());dispose=[]}
  function openRow(r){
   selected=r.id;tab=4;render();window.scrollTo(0,0)
@@ -210,7 +204,7 @@ export function dashboard(el,{rows:source,demo,toggle,go,ready,onSummary}){
    <div class="rangebar"><span>${span(p==='all'?range(rows):period)} · JST</span><b>${rows.length} 配信</b>${active.map(([k,v])=>`<button data-remove="${k}">${esc(k==='weekday'?days[+v]+'曜日':k==='hour'?v+'時台':v)} ×</button>`).join('')}</div>
    <div class="tabs">${tabs.map((v,i)=>`<button aria-pressed="${tab===i}">${v}</button>`).join('')}</div>
    <div id="results"></div>
-   <div class="under">${!demo&&rows.length?'<button id="export">絞り込み結果をCSV保存</button>':''}${!demo?'<button class="plain" id="toggle">デモを見る</button>':''}</div>`;
+   <div class="under">${!demo&&rows.length?`<button data-share-results>${icon('share')}結果を共有</button><button id="export" aria-label="絞り込み結果をCSV保存">CSV保存</button>`:''}${!demo?'<button class="plain" id="toggle">デモを見る</button>':''}</div>`;
   el.querySelector('#toggle').onclick=toggle;
   el.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{
    const k=b.dataset.period;
@@ -233,20 +227,24 @@ export function dashboard(el,{rows:source,demo,toggle,go,ready,onSummary}){
    out.querySelector('button').onclick=()=>{p='all';period={};q=emptyFilters();render()};return
   }
   if(tab===4){selectSession(out,ctx,selected,go,demo);return}
+  const mix='<section class="panel" id="mix"></section>';
   const graph='<section class="panel" id="trend"></section>',rank='<section class="panel" id="rank"></section>';
   if(tab===0){
    out.innerHTML=cards(['count','hours','unique','follows'],ctx)+
-    `<div class="cols"><div class="stack">${graph}${composition(ctx)}</div>${advice(ctx)}</div>${compare(ctx)}`
+    `<div class="cols"><div class="stack">${graph}${mix}</div>${advice(ctx)}</div>${compare(ctx)}`
   }else if(tab===1){
-   out.innerHTML=`<section class="panel" id="heat"></section><div class="cols">${rank}${advice(ctx)}</div>`;
+   out.innerHTML=`<section class="panel" id="heat"></section><div class="cols">${rank}<div class="stack">${mix}${advice(ctx)}</div></div>`;
    dispose.push(heat(out.querySelector('#heat'),{rows,openRow,state:heatState}))
   }else if(tab===2){
    out.innerHTML=cards(['fresh','repeat','conversion','followRate'],ctx)+
-    `<div class="cols"><div class="stack">${graph}<section class="panel" id="scatter"></section></div><div class="stack">${composition(ctx)}${deeper(ctx)}${rank}</div></div>`;
+    `<div class="cols"><div class="stack">${graph}<section class="panel" id="scatter"></section></div><div class="stack">${mix}${deeper(ctx)}${rank}</div></div>`;
    dispose.push(scatter(out.querySelector('#scatter'),{rows,openRow}))
   }else{
-   out.innerHTML=cards(['gifts','received','incomeRate','hours'],ctx)+`<div class="cols">${graph}${money(ctx)}</div>${rank}`
+   out.innerHTML=cards(['gifts','received','incomeRate','hours'],ctx)+`<div class="cols"><div class="stack">${graph}${mix}</div><div class="stack">${money(ctx)}${rank}</div></div>`
   }
+  const defaultGroup=tab===2||tab===0&&cur.newShare.n?'audience':'kind';
+  const defaultKey=tab===3?(cur.gifts.n?'gifts':cur.received.n?'received':'amount'):cur.follows.n?'follows':cur.hours.n?'hours':'count';
+  mountRing(out.querySelector('#mix'),{...ctx,filtered:active.length>0},ringState[tab]??={group:defaultGroup,key:defaultKey},openRow,demo);
   if(out.querySelector('#trend'))dispose.push(trend(out.querySelector('#trend'),{rows,openRow,initial:['unique','','follows','received'][tab]}));
   if(out.querySelector('#rank'))comparisonGroup(out.querySelector('#rank'),ctx,openRow,groupState[tab]??={key:tab===3?'incomeRate':'followRate',group:'kind'})
  }

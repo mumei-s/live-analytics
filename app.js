@@ -16,7 +16,8 @@ let snapshot=null;
 $('share').innerHTML=icon('share')+'<span>共有</span>';
 $('share').onclick=()=>shareDialog({snapshot,demo,current});
 document.addEventListener('click',e=>{
- if(e.target.closest('[data-notice]'))shareDialog({mode:'notice',snapshot,demo,current})
+ if(e.target.closest('[data-notice]'))shareDialog({mode:'notice',snapshot,demo,current});
+ if(e.target.closest('[data-share-results]')&&snapshot&&!demo)shareDialog({mode:'recap',snapshot,demo,current})
 });
 const apple=isAppleMobile();
 if(apple)document.documentElement.classList.add('apple');
@@ -114,7 +115,12 @@ start();
 $('offline').textContent='端末内保存';
 if(location.protocol==='file:')$('offline').textContent='オフライン保存版';
 else if('serviceWorker' in navigator){
- navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(async reg=>{
+ // An old tab may still contain an unsaved draft. Offer the new version
+ // without reloading that tab or making periodic checks.
+ if(navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(navigator.serviceWorker.controller)$('revised').hidden=false
+ });
+ navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(async reg=>{
   if(reg.installing)reg.installing.addEventListener('statechange',e=>{
    if(e.target.state==='redundant')$('offline').textContent='オフライン準備失敗'
   });
@@ -122,3 +128,19 @@ else if('serviceWorker' in navigator){
   $('offline').textContent='オフライン対応';
  }).catch(()=>{$('offline').textContent='オフライン準備失敗'})
 }
+
+function canLeaveForUpdate(){
+ if(saving || view?.isDirty?.()){
+  toast('更新の前に、入力中の配信を保存してください。');return false
+ }
+ if(current==='manage'&&view.querySelector('.mg-import:not([hidden])')){
+  toast('取り込みを完了するか、キャンセルしてから更新してください。');return false
+ }
+ return true
+}
+$('open-new').onclick=()=>{if(canLeaveForUpdate())location.reload()};
+$('check-version').onclick=()=>{
+ if(!canLeaveForUpdate())return;
+ if(!navigator.onLine){toast('オンラインで更新を確認してください。');return}
+ location.assign('./update.html')
+};

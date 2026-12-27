@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#0e0e13">
+<meta name="theme-color" content="#15111b">
 <meta name="description" content="配信ごとの視聴・フォロー・ギフトを端末内で分析。企画や時間帯を比べ、次の配信に役立てる。">
 <title>LIVE ANALYTICS | 配信分析</title>
 <meta property="og:type" content="website">
@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="./manage.css">
 <link rel="stylesheet" href="./themes.css">
 <link rel="stylesheet" href="./sharing.css">
+<link rel="stylesheet" href="./rings.css">
 </head>
 <body>
 <header class="mast"><div class="shell mastrow">
@@ -42,8 +43,9 @@
 </div></div></header>
 <main class="shell">
 <div id="status" role="alert" hidden></div>
+<div id="revised" hidden role="status">新しいバージョンを使えます。<button id="open-new" class="link-btn">開く</button></div>
 <div id="main"><p>記録を読み込んでいます…</p></div>
-<footer><span id="offline"></span><span>JST · UTC+9</span><button id="help">指標の定義</button></footer>
+<footer><span id="offline"></span><button id="check-version" aria-label="バージョン 1.2.0、更新を確認">v1.2.0 · 更新</button><button id="help">指標の定義</button></footer>
 </main>
 <dialog id="dialog" aria-labelledby="dlgtitle"><div class="dhead"><h2 id="dlgtitle"></h2><button id="close" aria-label="閉じる">✕</button></div><div id="content"></div></dialog>
 <div id="toast" role="status" hidden></div>

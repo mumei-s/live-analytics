@@ -36,9 +36,7 @@ export function pickService(onChoose,current=''){
  }
 }
 export function servicePanel(el,{onSelect=()=>{},compact=false}={}){
- let firstChoice=false;
  function choose(name){
-  if(!preferred() && name)firstChoice=true;
   const persisted=storeDefault(name);
   render(persisted);onSelect(name)
  }
@@ -47,16 +45,13 @@ export function servicePanel(el,{onSelect=()=>{},compact=false}={}){
   el.innerHTML=`<section class="panel profile">
    ${name?`<div class="between"><div><p class="minor">いつもの配信先</p><h2>${esc(name)}</h2></div><button data-pick>変更</button></div>
    <div class="between notice-line"><small>${persisted?'端末内に保存':'一時設定'}</small><button data-notice class="link-btn">配信告知を作る ${icon('arrow')}</button></div>
-   ${compact||firstChoice?`<button type="button" class="creator-launch" data-creator aria-haspopup="dialog">${icon('share')}ツール作成元と共有する${icon('arrow')}</button>`:''}`:
+   ${compact?`<button type="button" class="creator-launch" data-creator aria-haspopup="dialog">${icon('share')}ツール作成元と共有する${icon('arrow')}</button>`:''}`:
    compact?`<div class="between"><h3>いつもの配信先</h3><button data-pick>選択する</button></div>`:
    `<h2>配信先を選ぶ</h2><p class="muted">記録や告知に使えます。後から変更できます。</p>
    <div class="servicegrid">${services.slice(0,5).map((n,i)=>`<button data-app="${i}">${n}</button>`).join('')}<button data-pick>その他・一覧</button></div>
    <p class="minor">ログイン不要。選択はこの端末だけに保存します。</p>`}</section>`;
   const creator=el.querySelector('[data-creator]');
-  if(creator)creator.onclick=()=>creatorDialog(name,()=>{
-   firstChoice=false;
-   if(!compact&&creator.isConnected)creator.remove()
-  });
+  if(creator)creator.onclick=()=>creatorDialog(name);
   el.querySelector('[data-pick]').onclick=()=>pickService(choose,name);
   el.querySelectorAll('[data-app]').forEach(b=>b.onclick=()=>choose(services[+b.dataset.app]));
 
@@ -66,7 +61,7 @@ export function servicePanel(el,{onSelect=()=>{},compact=false}={}){
 
 // This action prepares text only. The sender chooses the chat in their own app.
 // No automatic handoff, delivery tracking, or access to recorded sessions.
-function creatorDialog(app,onHandoff){
+function creatorDialog(app){
  const canShare=typeof navigator.share==='function';
  const content=dialog('プロフィールの共有',`<section class="creator-panel">
   <p>配信先だけでも共有できます。入力する場合は、ご自身の公開プロフィールを使ってください。</p>
@@ -107,7 +102,6 @@ function creatorDialog(app,onHandoff){
   try{
    await navigator.share({text:preview.textContent});
    status.textContent='共有メニューに渡しました。送信状況は選んだアプリで確認してください。';
-   onHandoff()
   }catch(e){
    status.textContent=e.name==='AbortError'?'共有をキャンセルしました。':'共有メニューを開けませんでした。文章をコピーしてお使いください。'
   }finally{busy(false)}
