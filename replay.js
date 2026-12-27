@@ -119,6 +119,10 @@ export function replay(el,{row,go,demo=false}) {
         </div>
         <div class="rp-area">
           <svg data-rp-plot role="img" aria-label="経過時間と同時視聴者の実測点、増分と場面の記録。前後のボタンと記録一覧で数値を確認できます。" height="237" width="100%">
+            <defs><radialGradient id="rp-pearl" cx=".32" cy=".27" r=".8">
+              <stop stop-color="#fff"/><stop offset=".34" stop-color="var(--pink)"/>
+              <stop offset=".77" stop-color="var(--pink)"/><stop offset="1" stop-color="var(--text)"/>
+            </radialGradient></defs>
             <g data-rp-frame></g><g data-rp-focus></g>
           </svg>
           ${n?'':'<span class="rp-no-cc">同時視聴者は未入力</span>'}
@@ -169,7 +173,7 @@ export function replay(el,{row,go,demo=false}) {
       for(const a of notches) svg+=`<line x1="${xPos(a)}" x2="${xPos(a)}" y1="139" y2="143" stroke="var(--muted)"/>`;
       for(const a of points){
         const py=pointY(a,ceiling);
-        svg+=`<circle cx="${xPos(a)}" cy="${py}" r="${points.size>60?2.3:3.7}" fill="var(--pink)"/>`;
+        svg+=`<circle cx="${xPos(a)}" cy="${py}" r="${points.size>60?2.3:4.9}" fill="${points.size>60?'var(--pink)':'url(#rp-pearl)'}"/>`;
         hits.push([a,py]);
       }
       marks.forEach((set,k)=>{

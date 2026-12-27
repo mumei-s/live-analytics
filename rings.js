@@ -1,3 +1,4 @@
+import {finish,drawDisc,slices} from './disc.js';
 import {breakdown} from './breakdown.js';
 import {metric} from './metrics.js';
 import {fmt,esc,opt,dialog,icon,dateLabel,unitName,units,metricNames} from './ui.js';
@@ -14,22 +15,13 @@ const pctLabel=value=>{
 const change=v=>v!=null&&Math.abs(v)<1e-10?'0 pt':v==null?'—':(v>0?'+':v<0?'−':'')+(v!==0&&Math.abs(v)<.01?'0.01未満':fmt(Math.abs(v)))+' pt';
 const periodText=p=>p?.from?p.from.replaceAll('-','/')+' – '+p.to.replaceAll('-','/'):'全期間';
 
-// Use exact arc lengths. A small optical gap on either side of a boundary
-// shrinks with tiny slices. Selection is marked outside the equal-width arcs.
-function sector(angle,fraction,i){
- if(!(fraction>0))return '';
- const start=angle*Math.PI*2,end=(angle+fraction)*Math.PI*2;
- const gap=fraction>=1?0:Math.min(.04,.0028/fraction);
- function arc(radius,attrs){
-  const point=t=>(100+radius*Math.sin(t))+' '+(100-radius*Math.cos(t));
-  if(fraction>=1)return `<circle ${attrs} cx="100" cy="100" r="${radius}"/>`;
-  return `<path ${attrs} d="M${point(start)} A${radius} ${radius} 0 ${fraction>.5?1:0} 1 ${point(end)}" pathLength="1" stroke-dasharray="${1-2*gap} 1" stroke-dashoffset="-${gap}"/>`
- }
- const color=`<defs><linearGradient id="mix-tone-${i}" class="mix-s${i}" gradientUnits="userSpaceOnUse" x1="28" y1="10" x2="135" y2="184">
-   <stop/><stop offset=".56"/><stop offset="1"/>
-  </linearGradient></defs>`;
- return color + arc(80,`data-sector="${i}" class="mix-s${i}" stroke="url(#mix-tone-${i})"`)
-   + arc(99,`class="mix-track mix-s${i}"`)
+// Real proportionate strokes form the touch targets. Before texture decoding
+// (or if canvas is disabled) these same strokes display the flat data.
+function sector({index,start,end,sweep}){
+ const point=t=>(100+62*Math.cos(t))+' '+(100+62*Math.sin(t));
+ const attr=`data-sector="${index}" class="mix-s${index}"`;
+ if(sweep>=2*Math.PI)return `<circle ${attr} cx="100" cy="100" r="62"/>`;
+ return `<path ${attr} d="M${point(start)} A62 62 0 ${sweep>Math.PI?1:0} 1 ${point(end)}"/>`
 }
 
 function drill(part,unit,openRow,audience,group){
@@ -64,7 +56,9 @@ export function mountRing(el,ctx,state,openRow,demo){
  <div data-mix-body></div>`;
  const $=s=>el.querySelector(s),group=$('[data-mix-group]'),key=$('[data-mix-key]'),unit=$('[data-mix-unit]'),body=$('[data-mix-body]'),save=$('[data-ring-save-open]');
  const span=periodText(ctx.period)+(ctx.filtered?' ・ 絞り込みあり':'');
+ let redraw=null;
  function paint(){
+  redraw=null;
   const audience=state.group==='audience',amount=!audience&&state.key==='amount';
   const mixed=amount&&currencies.length>1;
   key.hidden=audience;
@@ -84,29 +78,43 @@ export function mountRing(el,ctx,state,openRow,demo){
   const {total,n,size,segments}=breakdown(ctx.rows,{group:state.group,key:state.key,unit:u,previousRows:ctx.prior?ctx.oldRows:null});
   const valid=`有効 ${n}/${size}配信${mixed?'（'+esc(u)+'）':''}`;
   const chartable=total>0;
-  let angle=0;
-  const routes=segments.map(({percent},i)=>{
-   const p=(percent||0)/100,shape=sector(angle,p,i);
-   angle+=p;return shape
-  }).join('');
+  const routes=slices(segments).map(sector).join('');
   const full=show(total);
-  const number=full.length>10 ? total.toLocaleString('ja-JP',{notation:'compact',maximumFractionDigits:2}) : full;
   const hint=audience?'両方に記録があり、合計が1人以上の配信を集計。配信をまたぐ個人の重複は不明です。':
    state.group==='slot'?'開始時刻で3時間ごとに分類（日本時間）。':state.group==='weekday'?'配信開始日の曜日で分類（日本時間）。':'';
   body.innerHTML=`<p class="mix-caption minor"><span>${esc(label)}</span><span>${valid}</span></p>
-   ${chartable?`<div class="mix-plot"><div class="mix-wheel">
-     <svg viewBox="-2 -2 204 204" role="img" aria-label="${esc(label)}の円グラフ。項目を選ぶと詳細を確認できます。">${routes}</svg>
-     <div class="mix-total"><small>${audience?'延べ人数':'合計'}</small><strong data-ring-total title="${full}" style="--mix-size:${Math.min(21,110/number.length)}cqi">${number}</strong><span>${esc(suffix)}</span></div>
+   ${chartable?`<div class="mix-plot">
+    <div class="mix-art">
+     <div class="mix-wheel">
+      <canvas width="512" height="512" aria-hidden="true"></canvas>
+      <svg viewBox="0 0 200 200" role="img" aria-label="${esc(label)}の円グラフ。項目を選ぶと詳細を確認できます。">${routes}</svg>
+     </div>
+     <div class="mix-total"><small>${audience?'延べ':'合計'}</small><strong data-ring-total>${full}</strong><span>${esc(suffix)}</span></div>
     </div>`:`<p class="no-value">${total===0?'合計 0 '+esc(suffix)+' のため構成比を計算できません。':'分析不可・未入力'+(audience?'。新規・リピーターの両方が必要です。':'')}</p>`}
     ${n?`<div class="mix-list">${segments.map((s,i)=>`<button data-slice="${i}" class="mix-s${i}" aria-pressed="false">
      <i></i><span>${esc(s.label)}<small>${s.value==null?'未入力':show(s.value)+' '+esc(suffix)}</small></span>
      ${pctLabel(s.percent)}</button>`).join('')}</div>`:''}
    ${chartable?'</div>':''}
-   ${chartable&&full!==number?`<p class="minor">合計 ${full} ${esc(suffix)}</p>`:''}
    ${n?'<div data-mix-info></div>':''}
    ${hint?`<p class="minor mix-help">${hint}</p>`:''}`;
   if(!n)return;
   const parts=body.querySelectorAll('[data-slice]'),paths=body.querySelectorAll('[data-sector]'),info=$('[data-mix-info]');
+  const palette=()=>segments.map((s,i)=>({
+   label:s.label,value:s.value,percent:s.percent,color:getComputedStyle(parts[i]).getPropertyValue('--slice').trim()
+  }));
+  if(chartable){
+   const disc=body.querySelector('canvas'),c=disc.getContext('2d');
+   const wheel=disc.parentNode;
+   if(c) {
+    redraw=()=>finish().then(photo=>{
+     if(!disc.isConnected)return;
+     c.clearRect(0,0,512,512);
+     drawDisc(c,256,256,256,palette(),photo);
+     wheel.classList.add('finished')
+    });
+    redraw()
+   }
+  }
   function select(index){
    const s=segments[index];
    parts.forEach((part,i)=>part.setAttribute('aria-pressed',String(i===index)));
@@ -126,13 +134,14 @@ export function mountRing(el,ctx,state,openRow,demo){
   select(0);
   if(chartable&&save){
    save.hidden=false;
-   save.onclick=()=>openRingCard({title:label,period:span,unit:suffix,total,n,size,segments:segments.map((s,i)=>({
-    label:s.label,value:s.value,percent:s.percent,color:getComputedStyle(parts[i]).getPropertyValue('--slice').trim()
-   }))})
+   save.onclick=()=>openRingCard({title:label,period:span,unit:suffix,total,n,size,segments:palette()})
   }
  }
  group.onchange=()=>{state.group=group.value;paint()};
  key.onchange=()=>{state.key=key.value;state.unit='';paint()};
  unit.onchange=()=>{state.unit=unit.value;paint()};
- paint()
+ paint();
+ const observer=new MutationObserver(()=>redraw?.());
+ observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+ return ()=>observer.disconnect()
 }

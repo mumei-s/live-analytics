@@ -40,9 +40,7 @@ function welcome(el,toggle){
  const weekday=['SUN','MON','TUE','WED','THU','FRI','SAT'][new Date(todayJST+'T00:00:00Z').getUTCDay()];
  el.innerHTML=`<section class="cover journal-cover">
   <div class="cover-copy">
-   <time datetime="${todayJST}">${todayJST.replaceAll('-','.')} <b>${weekday}</b></time>
-   <h1>配信ノート</h1>
-   <p>開始時刻だけで残せます。</p>
+   <h1><time datetime="${todayJST}" aria-label="${todayJST} JST"><span>${todayJST.slice(0,4)}</span>${todayJST.slice(5).replace('-','.')}<b>${weekday}</b></time></h1>
    <button class="primary" data-go="new">${icon('plus')}配信を記録</button>
   </div>
  </section>
@@ -253,7 +251,7 @@ export function dashboard(el,{rows:source,demo,toggle,go,ready,onSummary}){
   }
   const defaultGroup=tab===2||tab===0&&cur.newShare.n?'audience':'kind';
   const defaultKey=tab===3?(cur.gifts.n?'gifts':cur.received.n?'received':'amount'):cur.follows.n?'follows':cur.hours.n?'hours':'count';
-  mountRing(out.querySelector('#mix'),{...ctx,filtered:active.length>0},ringState[tab]??={group:defaultGroup,key:defaultKey},openRow,demo);
+  dispose.push(mountRing(out.querySelector('#mix'),{...ctx,filtered:active.length>0},ringState[tab]??={group:defaultGroup,key:defaultKey},openRow,demo));
   if(out.querySelector('#trend'))dispose.push(trend(out.querySelector('#trend'),{rows,openRow,initial:['unique','','follows','received'][tab]}));
   if(out.querySelector('#rank'))comparisonGroup(out.querySelector('#rank'),ctx,openRow,groupState[tab]??={key:tab===3?'incomeRate':'followRate',group:'kind'})
  }

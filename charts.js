@@ -83,10 +83,11 @@ function trace(vals,x,y,bottom,shade){
     out+=`<circle cx="${x(first)}" cy="${y(vals[first])}" r="2.8" fill="var(--pink)"/>`;
    }else{
     out+=`<path d="${path}V${bottom}H${x(first)}Z" fill="url(#${shade})"/>
+     <path d="${path}" fill="none" stroke="var(--panel)" stroke-opacity=".9" stroke-width="4.1" stroke-linejoin="round"/>
      <path d="${path}" fill="none" stroke="var(--pink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
     // Keep the individual points legible when there is room for them.
-    if(x(1)-x(0)>25)for(let k=first;k<i;k++){
-     out+=`<circle cx="${x(k)}" cy="${y(vals[k])}" r="2.4" fill="var(--pink)"/>`
+    if(x(1)-x(0)>32)for(let k=first;k<i;k++){
+     out+=`<circle cx="${x(k)}" cy="${y(vals[k])}" r="2.8" stroke="var(--panel)" stroke-width="1" fill="var(--pink)"/>`
     }
    }
    path=''
@@ -95,14 +96,15 @@ function trace(vals,x,y,bottom,shade){
  return out
 }
 
-function columns(vals,x,y,bottom,width,selected,shade){
+function columns(vals,x,y,bottom,width,shade){
  return vals.map((v,i)=>{
   if(v==null)return '';
-  const color=i===selected?'var(--pink)':`url(#${shade})`;
+  const color=v===0?'var(--pink)':`url(#${shade})`;
   // A measured zero is a tick on the baseline. A missing observation has no mark.
   const height=bottom-y(v);
   return `<rect x="${x(i)-width/2}" y="${height?y(v):bottom-.6}" width="${width}" height="${height||1.2}"
-   rx="${Math.min(3,width*.24)}" fill="${color}"/>`
+   data-bar="${i}" fill="${color}"/>
+   ${height?`<path d="M${x(i)-width/2} ${y(v)+Math.min(1,height/2)}h${width}" stroke="var(--pink)" stroke-width="${Math.min(2,height)}"/>`:''}`
  }).join('')
 }
 
@@ -117,9 +119,9 @@ function readout(px,py,value,w,left,base,bars){
   letter-spacing="-.025em" fill="var(--pink)">${esc(number)}</text>
  <path d="M${mid} 25 L${px} 32 V${py}" stroke="var(--pink)" stroke-opacity=".55" fill="none" ${bars?'stroke-dasharray="2 3"':''}/>
  ${bars?'':`
-  <path d="M${px} ${py} V${base}" stroke="var(--pink)" stroke-opacity=".32"/>
-  <circle cx="${px}" cy="${py}" r="10" fill="var(--pink)" fill-opacity=".12"/>
-  <circle cx="${px}" cy="${py}" r="5" fill="var(--panel)" stroke="var(--pink)" stroke-width="2.4"/>`}`
+  <path d="M${px} ${py} V${base}" stroke="#fff" stroke-opacity=".86" stroke-width="1.3"/>
+  <circle cx="${px}" cy="${py}" r="10" fill="var(--pink)" fill-opacity=".17"/>
+  <circle cx="${px}" cy="${py}" r="5.8" fill="var(--pink)" stroke="var(--panel)" stroke-width="2.4"/>`}`
 }
 
 // Large data sets are drawn in windows; calculations still use every session.
@@ -137,9 +139,10 @@ export function trend(el,{rows,initial='unique',openRow}){
  const [prev,,next]=el.querySelectorAll('.chartpoint button');
  const announce=cursor(plot,'配信ごとの推移',rows.length,()=>index,seek,()=>openRow(rows[index]));
  el.style.setProperty('--metric','var(--pink)');
- let data;
+ let data,windowId;
  function change(){
   key=$('select').value;
+  windowId=null;
   data=rows.map(r=>metric(r,key));
   const disabled=unitMetric(key)&&unitList.length>1;
   plot.hidden=disabled||!data.some(n=>n!=null);
@@ -150,7 +153,7 @@ export function trend(el,{rows,initial='unique',openRow}){
  }
  function paint(){
   if(!el.isConnected)return;
-  const w=Math.max(200,plot.clientWidth),h=w<440?200:238;
+  const w=Math.max(200,plot.clientWidth),h=w<440?218:262;
   const size=Math.min(120,Math.max(12,Math.floor((w-56)/10)));
   last=rows.length-Math.floor((rows.length-1-index)/size)*size;
   start=Math.max(0,last-size);
@@ -160,29 +163,48 @@ export function trend(el,{rows,initial='unique',openRow}){
   if(plot.hidden)return;
   announce(dateLabel(r.start)+'、'+metricNames[key]+' '+value);
   const vals=data.slice(start,last),n=last-start,selected=index-start;
-  const count=vals.filter(v=>v!=null).length,bars=barKeys.has(key);
-  const {hi,ticks}=axis(Math.max(...vals.map(v=>v??0)),5,wholeKeys.has(key));
-  const left=Math.max(30,Math.ceil(Math.max(...ticks.map(t=>compact(t).length))*7.6)+12);
-  const right=w-19,top=37,bottom=h-25;
-  const inset=bars?Math.min(16,(right-left)/(2*n)):0;
-  const scale=(right-left-2*inset)/Math.max(n-1,1);
-  const x=i=>n===1?(left+right)/2:left+inset+scale*i;
-  const y=v=>bottom-(v/hi)*(bottom-top);
-  const soloDay=rows[start].start.slice(0,10)===rows[last-1].start.slice(0,10);
-  legend.innerHTML=`<span>単位 ${esc(unitName(key,u))}　有効 ${count}/${n}配信</span><span>開始${soloDay?'時刻':'日'}順</span>`;
-  let svg=`<defs><linearGradient id="${shade}" x1="0" y1="${top}" x2="0" y2="${bottom}" gradientUnits="userSpaceOnUse">
-   <stop stop-color="var(--pink)" stop-opacity="${bars ? .78 : .24}"/>
-   <stop offset="1" stop-color="var(--pink)" stop-opacity="${bars ? .38 : 0}"/></linearGradient></defs>`;
-  for(const v of ticks){
-   svg+=`<path d="M${left} ${y(v)}H${right}" stroke="var(--border)" stroke-opacity="${v ? .58 : 1}"/>`+tag(left-9,y(v)+4,compact(v),'end')
+  const bars=barKeys.has(key);
+  // Sliding the cursor changes only the labels and selection. Keep the same
+  // image, marks, grid and axes until the metric, window or width changes.
+  const id=w+'-'+start+'-'+last;
+  if(id!==windowId){
+   const count=vals.filter(v=>v!=null).length;
+   const {hi,ticks}=axis(Math.max(...vals.map(v=>v??0)),5,wholeKeys.has(key));
+   const left=Math.max(30,Math.ceil(Math.max(...ticks.map(t=>compact(t).length))*7.6)+12);
+   const right=w-19,top=37,bottom=h-25;
+   const inset=bars?Math.min(16,(right-left)/(2*n)):0;
+   const scale=(right-left-2*inset)/Math.max(n-1,1);
+   const x=i=>n===1?(left+right)/2:left+inset+scale*i;
+   const y=v=>bottom-(v/hi)*(bottom-top);
+   const soloDay=rows[start].start.slice(0,10)===rows[last-1].start.slice(0,10);
+   legend.innerHTML=`<span>単位 ${esc(unitName(key,u))}　有効 ${count}/${n}配信</span><span>開始${soloDay?'時刻':'日'}順</span>`;
+   // Both area and columns clip a single continuous photograph to the
+   // measured coordinates. Never use the image to infer shape or magnitude.
+   const iw=right-left,ih=bottom-top;
+   let svg=`<defs><pattern id="${shade}" x="${left}" y="${top}" width="${iw}" height="${ih}" patternUnits="userSpaceOnUse">
+    <path d="M0 0h${iw}v${ih}H0Z" fill="var(--pink)"/>
+    <image href="./stage.webp" width="${iw}" height="${ih}" preserveAspectRatio="xMidYMax slice" class="stage-photo"/>
+    </pattern></defs>`;
+   // A single reading has no interval. Use a faint full-plot backdrop,
+   // independent of the reading, and leave the only mark at its exact time.
+   if(n===1&&!bars)svg+=`<path d="M${left} ${top}h${iw}v${ih}H${left}Z" fill="url(#${shade})" opacity=".12"/>`;
+   for(const v of ticks){
+    svg+=`<path d="M${left} ${y(v)}H${right}" stroke="var(--border)" stroke-opacity="${v ? .7 : 1}"/>`+tag(left-9,y(v)+4,compact(v),'end')
+   }
+   svg+=bars?columns(vals,x,y,bottom,n===1?28:Math.min(28,scale*.7),shade):trace(vals,x,y,bottom,shade);
+   plot.innerHTML=`<svg width="100%" viewBox="0 0 ${w} ${h}" aria-hidden="true">${svg}<g class="reading"></g></svg>`;
+   geometry={w,left:x(0),scale,x,y,axisLeft:left,bottom,soloDay,reading:plot.querySelector('.reading')};
+   pager.innerHTML=rows.length<=size?'':`<button ${start===0?'disabled':''}>‹ 前の区間</button><span>${start+1}–${last} / ${rows.length}</span><button ${last===rows.length?'disabled':''}>次の区間 ›</button>`;
+   pager.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>seek(i?last:start-1));
+   windowId=id
   }
-  svg+=timelineLabels(rows.slice(start,last),x,selected,h,soloDay);
-  svg+=bars?columns(vals,x,y,bottom,n===1?28:Math.min(28,scale*.64),selected,shade):trace(vals,x,y,bottom,shade);
-  svg+=readout(x(selected),y(vals[selected]??0),vals[selected],w,left,bottom,bars);
-  plot.innerHTML=`<svg width="100%" viewBox="0 0 ${w} ${h}" aria-hidden="true">${svg}</svg>`;
-  geometry={w,left:x(0),scale};
-  pager.innerHTML=rows.length<=size?'':`<button ${start===0?'disabled':''}>‹ 前の区間</button><span>${start+1}–${last} / ${rows.length}</span><button ${last===rows.length?'disabled':''}>次の区間 ›</button>`;
-  pager.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>seek(i?last:start-1))
+  const {x,y,axisLeft,bottom,soloDay,reading}=geometry;
+  reading.innerHTML=timelineLabels(rows.slice(start,last),x,selected,h,soloDay)
+    +readout(x(selected),y(vals[selected]??0),vals[selected],w,axisLeft,bottom,bars);
+  if(bars){
+   plot.querySelector('.picked')?.classList.remove('picked');
+   plot.querySelector(`[data-bar="${selected}"]`)?.classList.add('picked')
+  }
  }
  function seek(i){
   i=clamp(i,0,rows.length-1);
@@ -253,13 +275,19 @@ export function scatter(el,{rows,openRow}){
   c.fillStyle=accent;c.globalAlpha=.35;
   c.fillRect(left,py,px-left,1);c.fillRect(px,py,1,bottom-py);
   function point(p,r){c.beginPath();c.arc(x(p.x),y(p.y),r,0,2*Math.PI);c.fill()}
-  const radius=pairs.length>200?2.5:4;
-  c.globalAlpha=pairs.length>200 ? .25 : .48;
-  for(const p of pairs)point(p,radius);
-  c.globalAlpha=.14;point(selected,11);
-  c.globalAlpha=1;point(selected,6);
-  c.fillStyle=color('panel');point(selected,4);
-  c.fillStyle=accent;point(selected,2.3);
+  const radius=pairs.length>200?2.5:4.8;
+  function pearl(p,r){
+   const px=x(p.x),py=y(p.y);
+   const light=c.createRadialGradient(px-.32*r,py-.4*r,0,px,py,r);
+   light.addColorStop(0,'#fff');light.addColorStop(.28,accent);
+   light.addColorStop(.8,accent);light.addColorStop(1,color('text'));
+   c.fillStyle=light;point(p,r)
+  }
+  c.globalAlpha=pairs.length>200 ? .25 : .76;
+  for(const p of pairs)pairs.length>200?point(p,radius):pearl(p,radius);
+  c.fillStyle=accent;c.globalAlpha=.17;point(selected,13);
+  c.globalAlpha=1;c.fillStyle=color('panel');point(selected,8);
+  pearl(selected,6.5);
   // Readings remain visible when the native select truncates on a phone.
   legend.innerHTML=`<span>横軸　<b style="color:var(--pink)">${fmt(selected.x)} 時間</b></span>
    <span>縦軸　<b style="color:var(--pink)">${fmt(selected.y)} 人</b></span>`;

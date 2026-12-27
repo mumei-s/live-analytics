@@ -358,14 +358,25 @@ def exercise(server, context):
     server.server_close()
     context.set_offline(True)
     page = open_page(controlled=True, offline=True)
-    # Both photo covers must decode without a network after the first install.
-    assert page.evaluate("""() => Promise.all(['studio.webp','console.webp'].map(async name => {
+    # All photo assets must decode without a network after the first install.
+    assert page.evaluate("""() => Promise.all(['studio.webp','console.webp','stage.webp','grooves.webp'].map(async name => {
         const img = new Image();
         img.src = './' + name;
         await img.decode();
         return img.naturalWidth > 0;
-    }))""") == [True, True]
+    }))""") == [True] * 4
     chart()
+    # Open the public demo from another tab with real records present.
+    preview = context.new_page()
+    preview.goto(url + '#demo')
+    expect(preview.locator('.demoalert')).to_be_visible()
+    expect(preview.locator('.mix-wheel.finished')).to_be_visible()
+    expect(preview.locator('#trend .stage-photo')).to_have_attribute('href','./stage.webp')
+    assert preview.url == url
+    preview.reload()
+    expect(preview.locator('.demoalert')).to_have_count(0)
+    expect(preview.locator('.kpi strong')).to_have_text(['2回', '1.5時間', '150人', '15人'])
+    preview.close()
     nav('manage')
     totals(page, 2, 3)
     nav('history')

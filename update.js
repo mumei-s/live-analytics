@@ -4,7 +4,7 @@
 const scope=new URL('./',location.href).href;
 const script=new URL('sw.js',scope).href;
 const sw=navigator.serviceWorker;
-const openApp=()=>location.replace(scope);
+const openApp=()=>location.replace(scope+(location.hash==='#demo'?'#demo':''));
 const $=id=>document.getElementById(id);
 $('retry').onclick=()=>location.reload();
 

@@ -16,39 +16,41 @@
 @media(forced-colors:active){.mix-fields select{appearance:auto;background:none;padding-right:0}}
 .mix-fields select:first-child:has(+[hidden]),.mix-fields [data-mix-unit]{grid-column:1/-1}
 .mix-caption{display:flex;align-items:baseline;justify-content:space-between;gap:3px 12px;flex-wrap:wrap;margin:0}
-.mix-plot{display:grid;grid-template-columns:minmax(138px,.84fr) minmax(0,1.16fr);align-items:center;gap:clamp(16px,5cqi,34px);margin:15px 0 16px}
-.mix-wheel{position:relative;width:min(100%,238px);margin:auto;container-type:inline-size}
-.mix-wheel svg{width:100%;display:block;overflow:visible;fill:none;stroke-width:29}
-.mix-wheel [data-sector]{cursor:pointer;touch-action:manipulation}
-.mix-wheel stop{stop-color:var(--slice)}
-.mix-wheel stop:first-child{stop-color:color-mix(in srgb,var(--slice),#fff 17%)}
-.mix-wheel stop:last-child{stop-color:color-mix(in srgb,var(--slice),#241224 10%)}
-.mix-wheel .mix-track{stroke:var(--slice);stroke-width:1.75;pointer-events:none;opacity:0}
-.mix-wheel [data-sector]:is(.active,:hover)+.mix-track{opacity:1}
+.mix-plot{
+ display:grid;grid-template-columns:minmax(150px,.96fr) minmax(0,1.04fr);
+ align-items:center;gap:clamp(18px,5cqi,36px);margin:20px 0 15px;
+}
+.mix-art{min-width:0}
+.mix-wheel{
+ position:relative;aspect-ratio:1;width:min(100%,255px);margin:auto;border-radius:50%;
+ box-shadow:0 2px 3px #29162229,0 7px 16px -3px #31132129;
+}
+.mix-wheel :is(canvas,svg){position:absolute;inset:0;display:block;width:100%;height:100%}
+.mix-wheel svg{overflow:visible;fill:none;stroke-width:76}
+.mix-wheel [data-sector]{cursor:pointer;stroke:var(--slice);touch-action:manipulation}
+.mix-wheel.finished [data-sector]{stroke:transparent}
+.mix-wheel.finished [data-sector]:hover{stroke:#ffffff16}
 .mix-total{
- position:absolute;inset:22% 20%;display:flex;align-items:center;justify-content:center;
- flex-direction:column;pointer-events:none;text-align:center;line-height:1.2;
+ display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;
+ gap:2px 5px;line-height:1.2;margin-top:12px;
 }
-.mix-total small,.mix-total span{font-size:12px;color:var(--muted);overflow-wrap:anywhere;max-height:2.4em;overflow:hidden;letter-spacing:.06em}
-.mix-total strong{
- margin:4px 0;line-height:1;letter-spacing:-.045em;max-width:100%;font:400 26px/1 var(--mix-number);
- font-size:clamp(12px,var(--mix-size),48px);font-variant-numeric:lining-nums;
-}
-/* The second tone is always a neutral. Keep consecutive slices distinct by value as well as hue. */
+.mix-total small,.mix-total span{font-size:12px;color:var(--muted);letter-spacing:.04em}
+.mix-total strong{font:500 clamp(20px,5cqi,26px)/1 var(--mix-number);letter-spacing:-.03em}
 .mix-s0{--slice:var(--pink)}
-.mix-s1{--slice:#eeede7}
-.mix-s2{--slice:#91576f}
-.mix-s3{--slice:#c8b5d0}
-.mix-s4{--slice:#72828c}
-.mix-s5{--slice:#ecb895}
-[data-surface=white] .mix-s1{--slice:#352d39}
-[data-surface=white] .mix-s2{--slice:#e9a0ad}
-[data-surface=white] .mix-s3{--slice:#817492}
-[data-surface=white] .mix-s4{--slice:#bdafa5}
-[data-surface=white] .mix-s5{--slice:#5a8283}
+:root[data-theme=white-pink] .mix-s0{--slice:#da4e83}
+.mix-s1{--slice:#e4d2c8}
+.mix-s2{--slice:#985472}
+.mix-s3{--slice:#c2adbe}
+.mix-s4{--slice:#768792}
+.mix-s5{--slice:#dfac8c}
+[data-surface=white] .mix-s1{--slice:#403642}
+[data-surface=white] .mix-s2{--slice:#efa7a9}
+[data-surface=white] .mix-s3{--slice:#827292}
+[data-surface=white] .mix-s4{--slice:#c4ad96}
+[data-surface=white] .mix-s5{--slice:#4f7779}
 .mix-list{min-width:0;display:grid;grid-template-columns:minmax(0,1fr)}
 .mix-list button{
- position:relative;min-height:48px;display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;
+ position:relative;min-height:64px;display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;
  background:none;border:0;border-radius:0;text-align:left;padding:9px 0;font-size:14px;font-weight:500;
 }
 .mix-list button+button{border-top:1px solid var(--mix-rule)}
@@ -58,7 +60,7 @@
 .mix-list button:is(:hover,[aria-pressed=true]) b{color:color-mix(in srgb,var(--slice),var(--text) 55%)}
 .mix-list button.mix-s0:is(:hover,[aria-pressed=true]) b{color:var(--pink)}
 .mix-list small{display:block;font-weight:400;line-height:1.35;margin-top:2px}
-.mix-list b{font:400 23px/1 var(--mix-number);font-variant-numeric:lining-nums tabular-nums;text-align:right;letter-spacing:-.025em}
+.mix-list b{font:400 27px/1 var(--mix-number);font-variant-numeric:lining-nums tabular-nums;text-align:right;letter-spacing:-.025em}
 .mix-list b span{font:500 13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin-left:1px}
 .mix-list b.mix-limit{font-family:inherit;font-size:13px;font-weight:500}
 [data-mix-info]{font-size:13px;padding-top:13px;margin-top:4px;border-top:1px solid var(--border)}
@@ -81,19 +83,28 @@
  .mix-list button{grid-template-columns:10px minmax(0,1fr) minmax(86px,auto);min-height:49px}
  .mix-list small{font-size:14px;margin:0}
 }
-@container(min-width:351px) and (max-width:443px){
+@container(min-width:420px) and (max-width:488px){
  .mix-plot{grid-template-columns:minmax(132px,.8fr) minmax(0,1.2fr);gap:14px}
  .mix-list button{font-size:13px;gap:8px;grid-template-columns:9px minmax(0,1fr) auto}
  .mix-list b{font-size:20px}
  .mix-list button i{height:9px;width:9px}
 }
-@container(max-width:350px){
+@container(max-width:419px){
  .mix-plot{grid-template-columns:minmax(0,1fr);gap:10px;margin-block:14px 6px}
- .mix-wheel{width:clamp(163px,61cqi,206px)}
- .mix-list button{grid-template-columns:10px minmax(0,1fr) minmax(73px,auto);gap:9px;min-height:45px;font-size:13px}
+ .mix-wheel{width:clamp(188px,61cqi,240px)}
+ .mix-list button{grid-template-columns:10px minmax(0,1fr) minmax(73px,auto);gap:9px;min-height:48px;font-size:13px}
  .mix-list button>span{display:flex;align-items:baseline;justify-content:space-between;gap:1px 8px;flex-wrap:wrap}
  .mix-list small{font-size:13px;margin:0}
  .mix-list b{font-size:21px}
  .mix-fields{gap:5px 14px}
  .mix-fields select{font-size:13px}
+}
+.mix-list button i{
+ background:linear-gradient(120deg,#fff6,transparent 47%,#0003),var(--slice);
+ box-shadow:inset 0 0 0 .5px #0001;
+}
+.mix-list button[aria-pressed=true]{border-color:var(--slice)}
+@container(max-width:419px){
+ .mix-list b{font-size:23px}
+ .mix-total{margin-top:10px}
 }

@@ -110,6 +110,11 @@ async function start(){
   $('status').hidden=false;$('status').innerHTML='端末内のデータを開けないため書き込みを停止しました。'+esc(e.message)+' <button id="retry">再読み込み</button>';
   $('retry').onclick=()=>location.reload();
  }
+ // The demo link is a one-time view. A reload must return to real data.
+ if(location.hash==='#demo'){
+  demo=true;
+  history.replaceState(history.state,'',location.pathname+location.search)
+ }
  go()
 }
 start();
