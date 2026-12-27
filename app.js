@@ -1,5 +1,5 @@
 import {servicePanel,forgetService} from './profile.js';
-import {load,save} from './data.js';
+import {load,save,isAppleMobile} from './data.js';
 import {editor,historyList} from './entry.js';
 import {manage} from './manage.js';
 import {dashboard} from './dashboard.js';
@@ -10,13 +10,29 @@ const $=id=>document.getElementById(id);
 const nav=[['dash','分析'],['new','記録'],['history','履歴'],['manage','データ']];
 $('nav').innerHTML=nav.map(([k,t])=>`<button data-go="${k}">${icon(k)}${t}</button>`).join('');
 $('theme').innerHTML=icon('theme');
-$('home').innerHTML=icon('home');
+const apple=isAppleMobile();
+if(apple)document.documentElement.classList.add('apple');
+$('home').innerHTML=apple?icon('share')+'<span>ホームに追加</span>':icon('home');
+function displayMode(){
+ const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+ $('home').hidden=standalone;
+}
+displayMode();window.addEventListener('pageshow',displayMode);
 $('close').onclick=()=>$('dialog').close();
 $('help').onclick=definitions;
 let install;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e});
 window.addEventListener('appinstalled',()=>{install=null;toast('ホーム画面に追加しました')});
 $('home').onclick=async()=>{
+ if(apple){
+  dialog('ホーム画面に追加',`<div class="apple-guide"><p>iPhone・iPad の Safari でこのページを開きます。</p>
+   <ol><li>ページメニュー、または ${icon('share')} <b>共有</b> をタップ。</li>
+   <li>一覧から <b>ホーム画面に追加</b> を選択。見つからない場合は、下の「アクションを編集」から追加できます。</li>
+   <li>「ウェブアプリとして開く」がある場合はオンにして、<b>追加</b> をタップ。</li></ol>
+   <p class="muted">最初にホーム画面から開いたときも、画面下の「オフライン対応」が表示されるまでオンラインでお待ちください。</p>
+   <p class="muted">Safariとホーム画面で記録が分かれる場合があります。移行前に「データ」でJSONを保存し、ホーム画面から開いた後に復元してください。</p>
+  </div>`);return
+ }
  if(install){const e=install;install=null;await e.prompt();return}
  dialog('ホーム画面に追加',`<dl class="glossary">${location.protocol==='file:'?'<dd>保存版はファイルから開いています。ホーム画面への追加にはWeb公開版を使ってください。</dd>':''}
  <dt>iPhone・iPad</dt><dd>Safariの共有メニューから「ホーム画面に追加」を選びます。</dd>

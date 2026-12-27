@@ -3,6 +3,7 @@ const paths={
  new:'M12 5v14M5 12h14 M4 4q8-6 16 0t0 16Q12 26 4 20T4 4',
  history:'M3 12a9 9 0 1 1 3 6.7M3 4v8h6M12 7v5l3 2',
  manage:'M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0',
+ share:'M8 9H4v12h16V9h-4M12 15V2M8 6l4-4 4 4',
  home:'M12 2v12m-5-5 5 5 5-5M4 14v6h16v-6',
  theme:'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20v20M15 6v12m2-10v8',
  filter:'M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z',
@@ -49,4 +50,22 @@ export function definitions(){
  <dt>時間あたりの効率</dt><dd>指標と配信時間が揃う配信の合計値 ÷ その配信時間の合計。企画別の分布・平均・中央値は、配信ごとの値から求めます。ギフトは単位ごとに集計し、確定受取額（円）や利益と区別します。</dd>
  <dt>視聴の開始・継続・参加</dt><dd>視聴開始率は表示経由の視聴開始数÷表示回数。5分後の継続率は、開始時の対象者のうち5分後も視聴中の人数÷開始時の対象人数。コメント参加率・ギフト送信者率は、各行動をした人数÷ユニーク視聴者数。分子と分母の両方がある配信の合計比を使います。平均視聴時間は各配信の平均秒数の単純平均です。</dd>
  <dt>データの比較</dt><dd>アプリにより集計定義が異なります。出典と単位を揃えて絞り込んでください。記録ごとに入力数が異なる場合は、有効件数も確認してください。</dd></dl>`);
+}
+
+// Defer chart writes until after layout. Painting inside ResizeObserver can cause
+// a notification loop in WebKit when the viewport rotates.
+export function watchWidth(el,update){
+ if(typeof ResizeObserver==='undefined')return ()=>{};
+ let previous=el.clientWidth,frame=0;
+ const observer=new ResizeObserver(()=>{
+  if(!el.isConnected||frame||previous===el.clientWidth)return;
+  frame=requestAnimationFrame(()=>{
+   frame=0;
+   if(!el.isConnected||previous===el.clientWidth)return;
+   previous=el.clientWidth;
+   if(previous>0)update(previous)
+  })
+ });
+ observer.observe(el);
+ return ()=>{observer.disconnect();cancelAnimationFrame(frame)}
 }

@@ -257,11 +257,30 @@ export function summaryText(rows) {
   return encodeCSV([columns,...values]);
 }
 
+export function isAppleMobile() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.maxTouchPoints > 0 && /Mac/.test(navigator.platform));
+}
 export function download(content,filename,type) {
   const href=URL.createObjectURL(new Blob([content],{type:type+';charset=utf-8'}));
   const a=document.createElement('a');
   a.href=href;
   a.download='live-analytics-'+new Date(Date.now()+9*3600000).toISOString().slice(0,19).replace(/[-:T]/g,'')+'-'+filename;
+  // WebKit can lose the original user activation during async JSON preparation.
+  // Offer a real link the user can tap, and keep its object URL alive while visible.
+  if(isAppleMobile()){
+    const sheet=document.createElement('dialog');
+    sheet.className='file-sheet';
+    sheet.setAttribute('aria-label','ファイルの保存');
+    sheet.innerHTML='<div class="dhead"><h2>ファイルの保存</h2><button aria-label="閉じる">✕</button></div><p class="minor"></p><div></div><p>ダウンロード後は「ファイル」アプリで確認できます。プレビューが開いたら、共有メニューの「ファイルに保存」を選びます。</p><p class="muted">ファイルは暗号化されていません。端末内だけに残す場合は「このiPhone内」または「このiPad内」を選んでください。</p>';
+    sheet.querySelector('.minor').textContent=a.download;
+    a.className='primary';a.textContent=filename.endsWith('json')?'JSONをダウンロード':'CSVをダウンロード';
+    sheet.querySelector('div:not(.dhead)').append(a);
+    sheet.querySelector('button').onclick=()=>sheet.close();
+    sheet.addEventListener('close',()=>{sheet.remove();setTimeout(()=>URL.revokeObjectURL(href),30000)},{once:true});
+    document.body.append(sheet);sheet.showModal();
+    return 'ready';
+  }
   document.body.append(a);
   a.click();
   a.remove();

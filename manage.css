@@ -66,3 +66,10 @@
   .manage .mg-actions button { flex: 1 0 auto; }
   .manage .mg-pages select { max-width: none; flex-basis: 100%; }
 }
+.apple .manage .mg-map label { overflow: hidden; overflow: clip; padding: 4px; margin: -4px }
+.apple .manage .mg-map select { width: 0; min-width: 100%; contain: inline-size; }
+@media(max-width:520px){
+  .apple .manage .mg-map label { grid-template-columns: minmax(0,1fr); gap: 4px; }
+  .apple .manage .mg-map label small { display: inline; margin-left: 6px; }
+  .apple .manage .mg-map { gap: 14px; grid-template-columns: minmax(0,1fr) }
+}

@@ -1,5 +1,5 @@
 import {heatmap,summary,metric} from './metrics.js';
-import {days,dialog,esc,fmt,icon,metricNames,opt,pad,unitName,units} from './ui.js';
+import {days,dialog,esc,fmt,icon,metricNames,opt,pad,unitName,units,watchWidth} from './ui.js';
 
 function span(day,h,step) {
   return days[day]+'曜 '+pad(h)+':00〜'+pad(h+step-1)+':59';
@@ -133,12 +133,7 @@ export function heat(el,{rows,openRow,state={}}){
     if(b)details(active[Number(b.dataset.cell)],key,unitName(key,currencies[0]),openRow);
   };
   render(root.clientWidth);
-  if(typeof ResizeObserver==='undefined')return ()=>{};
-  const observer=new ResizeObserver(([entry])=>{
-    if(!root.isConnected){observer.disconnect();return;}
-    const w=entry.contentRect.width;
-    if(w>0 && (w>=760?1:3)!==step)render(w);
+  return watchWidth(root,w=>{
+    if((w>=760?1:3)!==step)render(w);
   });
-  observer.observe(root);
-  return ()=>observer.disconnect();
 }

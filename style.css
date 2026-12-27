@@ -270,3 +270,34 @@ body:has(dialog[open]){overflow:hidden}
  .servicegrid.all{grid-template-columns:repeat(2,minmax(0,1fr))}
  .profile h2{font-size:14px}
 }
+/* Viewport insets apply to standalone windows and landscape with a cutout. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@supports(padding:max(0px)){
+ .shell{--gutter:clamp(14px,4vw,44px);padding-left:max(var(--gutter),env(safe-area-inset-left));padding-right:max(var(--gutter),env(safe-area-inset-right))}
+ @media(max-width:350px){.shell{--gutter:10px}}
+ #nav{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+ dialog{max-width:calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right));max-height:calc(92dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
+@media(min-width:761px){body{padding-bottom:env(safe-area-inset-bottom)}}
+.apple #home{width:auto;gap:5px;color:var(--pink);font-size:12px;min-height:44px}
+.apple #theme{min-height:44px}
+.apple .tools{gap:3px}
+.apple input:not([type=checkbox]),.apple textarea,.apple select{font-size:16px}
+.apple .en-time input,.apple .filters input{width:100%;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left}
+.apple input::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
+.apple-guide li{padding:6px 0;line-height:1.7}
+.apple-guide ol{padding-left:20px}
+.apple-guide .ico,.apple-guide b{color:var(--pink)}
+.apple-guide p,.file-sheet p{margin-top:10px}
+.file-sheet a{border-radius:10px;padding:12px 14px;text-decoration:none;display:block;text-align:center;margin:16px auto}
+.apple .copytext{-webkit-user-select:text;user-select:text}
+@media(max-width:420px){
+ .apple .charttop select{max-width:100%;width:100%}
+ .apple .charttop{gap:9px}
+ .apple .hm-head select{max-width:100%}
+ .apple .en-reuse select{padding-inline:5px}
+}
+@media(max-width:350px){.apple #home span{font-size:11px}.apple .mastrow{gap:3px}.apple #home{gap:3px}}
+/* Keep WebKit's native select from reserving space for the longest option. */
+.apple .pick label,.apple .filters label{overflow:hidden;overflow:clip;padding:3px;margin:-3px}
+.apple .pick select,.apple .filters select{width:0;min-width:100%;contain:inline-size}

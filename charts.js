@@ -1,4 +1,4 @@
-import {esc,fmt,dateLabel,metricNames,unitName,units,unitMetric,metricOptions,icon} from './ui.js';
+import {esc,fmt,dateLabel,metricNames,unitName,units,unitMetric,metricOptions,icon,watchWidth} from './ui.js';
 import {metric} from './metrics.js';
 
 const price=(n,k,u)=>n==null?'未入力・分析不可':fmt(n)+' '+esc(unitName(k,u));
@@ -19,7 +19,7 @@ function xyText(x,y,t,align='middle'){
 // Large data sets are drawn in windows, never resampled for calculations.
 export function trend(el,{rows,initial='unique',openRow}){
  const kinds=['unique','views','peak','avg','fresh','repeat','follows','comments','reactions','gifts','amount','received','conversion','followRate','giftRate','incomeRate','watchMinutes','avgSeconds','chatters','gifters','impressions','clicks','retentionStart','retentionEnd','ctr','retention','chatterRate','gifterRate'];
- let key=initial,index=rows.length-1,start,last,width=0,geometry;
+ let key=initial,index=rows.length-1,start,last,geometry;
  const unitList=units(rows),u=unitList[0]||'';
  el.innerHTML=`<div class="between charttop"><h2>配信ごとの推移</h2><select aria-label="推移の指標">${metricOptions(kinds,key)}</select></div>
  <div class="muted chartlegend"></div><div class="plot"></div>
@@ -41,7 +41,7 @@ export function trend(el,{rows,initial='unique',openRow}){
  }
  function paint(){
   if(!el.isConnected)return;
-  width=el.clientWidth-parseFloat(getComputedStyle(el).paddingLeft)*2;
+  const width=el.clientWidth-parseFloat(getComputedStyle(el).paddingLeft)*2;
   const w=Math.max(200,Math.floor(width)),h=w<440?180:222;
   const size=Math.min(120,Math.max(12,Math.floor((w-56)/9)));
   start=Math.max(0,rows.length-size)-Math.floor((rows.length-1-index)/size)*size;
@@ -107,8 +107,7 @@ export function trend(el,{rows,initial='unique',openRow}){
  prev.onclick=()=>seek(index-1);next.onclick=()=>seek(index+1);
  info.onclick=()=>openRow(rows[index]);$('select').onchange=change;
  change();
- const obs=new ResizeObserver(()=>{if(Math.abs(width-el.clientWidth+parseFloat(getComputedStyle(el).paddingLeft)*2)>1)paint()});
- obs.observe(el);return ()=>obs.disconnect()
+ return watchWidth(el,paint)
 }
 
 // Plot only measured pairs, retain every point in the underlying list and selection.
@@ -148,7 +147,7 @@ export function scatter(el,{rows,openRow}){
   pairs.forEach((p,i)=>{const v=(g.x(p.x)-e.offsetX)**2+(g.y(p.y)-e.offsetY)**2;if(v<min){index=i;min=v}});
   paint()
  };
- const obs=new ResizeObserver(paint);obs.observe(plot);
+ const stop=watchWidth(plot,paint);
  const theme=new MutationObserver(paint);theme.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
- paint();return ()=>{obs.disconnect();theme.disconnect()}
+ paint();return ()=>{stop();theme.disconnect()}
 }

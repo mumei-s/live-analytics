@@ -263,7 +263,7 @@ export function manage(el,{rows,commit}){
   async function exportFile(fn){
     if(busy)return;
     lock(true);
-    try{await fn(rows);tell('ファイルの保存を開始しました。ダウンロード先を確認してください。');}
+    try{const stage=await fn(rows);if(stage!=='ready')tell('ファイルの保存を開始しました。ダウンロード先を確認してください。');}
     catch(e){tell(storageMessage(e),true);}
     finally{lock(false);}
   }
@@ -403,6 +403,7 @@ export function manage(el,{rows,commit}){
   }
   for(const k of ['csv','json']){
     const input=find('[data-kind="'+k+'"]');
+    if(document.documentElement.classList.contains('apple'))input.removeAttribute('accept');
     act(k==='csv'?k:'restore').onclick=()=>input.click();
     input.onchange=()=>{const f=input.files[0];input.value='';openFile(f,k==='json');};
   }
