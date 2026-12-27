@@ -1,4 +1,5 @@
 import {initLights} from './lights.js';
+import {NETA_PREFIX,consumeNeta} from './neta.js';
 import {initThemes} from './themes.js';
 import {shareDialog} from './sharing.js';
 import {servicePanel,forgetService} from './profile.js';
@@ -62,7 +63,7 @@ async function commit(next,options){
  if(!ready||saving||demo)throw Error('この状態では保存できません。');
  saving=true;
  try{
-  revision=await save(next,revision,options);rows=next;
+  revision=await save(next,revision,options);rows=next;consumeNeta(rows);
   toast('端末に保存しました');
   if(options?.clearPresets)forgetService();
   if(current==='manage')showManage();
@@ -111,6 +112,7 @@ document.addEventListener('click',e=>{
  if(target==='dash')demo=false;
  go(target)
 });
+window.addEventListener('storage',e=>{if(e.key===null||e.key.startsWith(NETA_PREFIX))view?.refreshNeta?.()});
 window.addEventListener('beforeunload',e=>{
  if(saving||view?.isDirty?.()){e.preventDefault();e.returnValue=true}
 });
