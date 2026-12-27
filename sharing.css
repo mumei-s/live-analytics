@@ -61,3 +61,27 @@
 @media(max-width:350px){
  .share-choices button,.share-actions :is(a,button){font-size:12px}
 }
+
+.creator-launch{
+ display:flex;width:100%;min-height:44px;margin-top:10px;gap:9px;justify-content:flex-start;
+ padding:9px 12px;font-size:13px;background:var(--sub);color:var(--text)
+}
+.creator-launch .ico{color:var(--pink);width:17px}
+.creator-launch .ico:last-child{margin-left:auto}
+.creator-panel,.creator-steps{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.creator-panel>p{font-size:13px;line-height:1.65}
+.creator-panel label,.creator-panel h3{font-size:13px;font-weight:600}
+.creator-panel small{margin-left:4px;font-weight:400}
+.creator-panel .share-text,.creator-panel input{display:block;width:100%;margin-top:5px}
+.creator-panel input{font-size:16px;font-weight:400}
+.creator-steps{gap:8px;border-top:1px solid var(--border);padding-top:12px}
+.creator-steps .primary{min-height:44px;font-size:14px;gap:7px}
+.creator-steps .plain{font-size:13px;min-height:35px}
+.creator-steps [role=status]{color:var(--green)}
+.creator-steps [role=status]:empty{display:none}
+@media(max-width:360px){
+ .creator-panel{gap:9px}
+ .creator-steps{gap:6px;padding-top:9px}
+ .creator-steps .primary{font-size:13px}
+ .creator-launch{font-size:12px}
+}
