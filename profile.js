@@ -47,9 +47,9 @@ export function servicePanel(el,{onSelect=()=>{},compact=false}={}){
    <div class="between notice-line"><small>${persisted?'端末内に保存':'一時設定'}</small><button data-notice class="link-btn">配信告知を作る ${icon('arrow')}</button></div>
    ${compact?`<button type="button" class="creator-launch" data-creator aria-haspopup="dialog">${icon('share')}ツール作成元と共有する${icon('arrow')}</button>`:''}`:
    compact?`<div class="between"><h3>いつもの配信先</h3><button data-pick>選択する</button></div>`:
-   `<h2>配信先を選ぶ</h2><p class="muted">記録や告知に使えます。後から変更できます。</p>
+   `<h2>いつもの配信先</h2><p class="muted">選んだアプリを記録や告知に使えます。</p>
    <div class="servicegrid">${services.slice(0,5).map((n,i)=>`<button data-app="${i}">${n}</button>`).join('')}<button data-pick>その他・一覧</button></div>
-   <p class="minor">ログイン不要。選択はこの端末だけに保存します。</p>`}</section>`;
+   <p class="minor">ログイン不要。配信ごとに変更できます。</p>`}</section>`;
   const creator=el.querySelector('[data-creator]');
   if(creator)creator.onclick=()=>creatorDialog(name);
   el.querySelector('[data-pick]').onclick=()=>pickService(choose,name);

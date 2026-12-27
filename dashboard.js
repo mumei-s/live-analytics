@@ -12,7 +12,6 @@ const periods=[['7','7日'],['30','30日'],['90','90日'],['custom','指定'],['
 const emptyFilters=()=>({kind:'',app:'',weekday:'',hour:'',unit:''});
 const dateRange=p=>({from:today(+p-1),to:today()});
 const span=({from,to})=>from?from.replaceAll('-','/')+' – '+to.replaceAll('-','/'):'全期間';
-const glyph={count:'play',hours:'clock',views:'eye',unique:'users',fresh:'users',repeat:'users',follows:'trend',conversion:'trend',followRate:'clock',incomeRate:'clock',gifts:'gift',amount:'gift',received:'yen'};
 const allKeys=['count','hours','views','unique','uniqueMean','peak','avg','fresh','repeat','newShare','repeatShare','follows','conversion','followRate','comments','reactions','gifts','amount','giftRate','received','incomeRate','watchMinutes','avgSeconds','chatters','gifters','impressions','clicks','retentionStart','retentionEnd','ctr','retention','chatterRate','gifterRate'];
 function demos(){
  const sessions=[];
@@ -37,22 +36,27 @@ function demos(){
  return sessions
 }
 function welcome(el,toggle){
- const waves=Array.from({length:66},(_,i)=>{
-  const f=Math.exp(-(((i-43)/18)**2)),a=(.6+.33*Math.sin(i/3)+.16*Math.cos(i/1.3))*f;
-  const h=6+164*Math.abs(a),x=i*7;
-  return `<rect x="${x}" y="${106-h/2+12*Math.cos(i/7)}" width="4.2" height="${h}" rx="2.1" fill="var(--pink)" opacity="${.16+.83*f}"/>`
- }).join('');
- el.innerHTML=`<div class="titlebar"><h1>配信ダッシュボード</h1><span class="minor">日本時間 · JST</span></div>
- <div id="firstapp"></div>
- <section class="welcome panel"><svg viewBox="0 0 466 212" aria-hidden="true">${waves}</svg>
- <div><div class="eyebrow">LIVE ANALYTICS</div>
- <h2>最初の配信を記録しよう</h2>
- <p>開始時刻だけで保存できます。<br>視聴者数やギフトは配信後に追記できます。</p>
- <div class="line"><button class="primary" data-go="new">${icon('plus')}配信を記録</button>
- <button data-go="manage">CSV取込・復元</button></div></div></section>
- <button class="tour panel" id="demo"><span class="demoico">${icon('dash')}</span><span>デモで分析画面を見る<small>架空の配信データで試せます。実績には入りません。</small></span>${icon('arrow')}</button>
- <div class="guidegrid">${[['trend','followRate','企画と時間帯','曜日や開始時刻、企画別にフォロー効率を比較。'],['users','unique','新規とリピーター','配信ごとの視聴者の内訳や転換率を確認。'],['gift','gifts','ギフトと収益','単位別のギフト額と、確定した受取額を別々に集計。']].map(([i,k,t,p])=>`<section class="panel" style="--metric:${metricColor(k)}">${icon(i)}<h3>${t}</h3><p class="muted">${p}</p></section>`).join('')}</div>
- <p class="muted privacy">手入力・CSV専用。記録はこのブラウザに保存されます。端末を替える前に「データ」でJSONを保存してください。</p>`;
+ const todayJST=today();
+ const weekday=['SUN','MON','TUE','WED','THU','FRI','SAT'][new Date(todayJST+'T00:00:00Z').getUTCDay()];
+ el.innerHTML=`<section class="cover journal-cover">
+  <div class="cover-copy">
+   <time datetime="${todayJST}">${todayJST.replaceAll('-','.')} <b>${weekday}</b></time>
+   <h1>配信ノート</h1>
+   <p>開始時刻だけで残せます。</p>
+   <button class="primary" data-go="new">${icon('plus')}配信を記録</button>
+  </div>
+ </section>
+ <div class="first-steps">
+  <div id="firstapp"></div>
+  <div class="preview-rail">
+   <button id="demo">
+    <span class="demo-photo" aria-hidden="true"></span>
+    <span>デモで分析画面を見る<small>架空の記録でグラフを試せます。</small></span>${icon('arrow')}
+   </button>
+   <button data-go="manage">CSV取込・復元 ${icon('arrow')}</button>
+  </div>
+ </div>
+ <p class="muted privacy">記録はこのブラウザに保存されます。端末を替える前に「データ」からJSONを保存してください。</p>`;
  servicePanel(el.querySelector('#firstapp'));
  el.querySelector('#demo').onclick=toggle;
 }
@@ -87,7 +91,7 @@ function cards(keys,ctx){
  const {cur,prev,rows,unit,prior}=ctx;
  return `<div class="kpis">${keys.map(k=>{
   const v=cur[k],value=v.value;
-  return `<div class="kpi panel" style="--metric:${metricColor(k)}"><div>${icon(glyph[k]||'trend')}${names[k]}</div><strong>${fmt(value)}<small>${value===null?'':esc(unitName(k,unit))}</small></strong>
+  return `<div class="kpi"><div>${names[k]}</div><strong>${fmt(value)}<small>${value===null?'':esc(unitName(k,unit))}</small></strong>
   <div class="qual">${v.n<rows.length||value==null?'有効 '+v.n+'/'+rows.length+'配信':prior&&prev[k].n&&prev[k].n===prev.count.value?'前期比 '+delta(value,prev[k].value,k,unit):'有効 '+v.n+'配信'}</div></div>`
  }).join('')}</div>`
 }
@@ -106,7 +110,7 @@ function compare(ctx){
 }
 function advice(ctx){
  const hints=insights(ctx.rows,{...ctx.period,previousRows:ctx.prior?ctx.oldRows:undefined});
- return `<section class="panel hints"><h2>${icon('spark')} 次の配信に向けて</h2>${hints.map(h=>`<div><h3>${esc(h.title)}</h3><p class="muted">${esc(h.detail)}</p></div>`).join('')}
+ return `<section class="panel hints"><h2>次の配信に向けて</h2>${hints.map(h=>`<div><h3>${esc(h.title)}</h3><p class="muted">${esc(h.detail)}</p></div>`).join('')}
  <p class="minor">記録上の傾向です。企画や時間帯が成果の原因とは限りません。</p></section>`
 }
 function deeper(ctx){
@@ -197,11 +201,16 @@ export function dashboard(el,{rows:source,demo,toggle,go,ready,onSummary}){
   }:null);
   const ctx={rows,oldRows,cur,prev,period,prior,unit:units(rows)[0]||'',oldUnit:units(oldRows)[0]||''};
   const active=Object.entries(q).filter(([,v])=>v!=='');
-  el.innerHTML=`<div class="titlebar"><h1>配信ダッシュボード</h1>${demo?'<button id="toggle">デモを終了</button>':`<button class="primary" data-go="new">${icon('plus')}配信を記録</button>`}</div>
-   ${demo?'<div class="demoalert">デモ表示中 ・ 架空の記録です。保存されません。</div>':''}
+  const dates=span(p==='all'?range(rows):period);
+  const shortDates=dates.replace(/^(\d{4}\/)(.+ – )\1/, '$1$2');
+  el.innerHTML=`<div class="cover report-cover">
+    <h1>配信レポート</h1>
+    <div class="rangebar"><span>${shortDates} · JST</span><b>${rows.length} 配信</b></div>
+    ${demo?'<div class="demo-line"><p class="demoalert">デモ表示中・架空データ</p><button id="toggle">デモを終了</button></div>':`<button class="primary" data-go="new">${icon('plus')}配信を記録</button>`}
+   </div>
    <div class="filterbar"><div class="periods">${periods.map(([k,v])=>`<button data-period="${k}" aria-pressed="${p===k}">${v}</button>`).join('')}</div>
     <button id="filter" aria-label="絞り込み" class="${active.length?'selected':''}">${icon('filter')}<span>絞り込み</span>${active.length||''}</button></div>
-   <div class="rangebar"><span>${span(p==='all'?range(rows):period)} · JST</span><b>${rows.length} 配信</b>${active.map(([k,v])=>`<button data-remove="${k}">${esc(k==='weekday'?days[+v]+'曜日':k==='hour'?v+'時台':v)} ×</button>`).join('')}</div>
+   <div class="rangebar applied">${active.map(([k,v])=>`<button data-remove="${k}">${esc(k==='weekday'?days[+v]+'曜日':k==='hour'?v+'時台':v)} ×</button>`).join('')}</div>
    <div class="tabs">${tabs.map((v,i)=>`<button aria-pressed="${tab===i}">${v}</button>`).join('')}</div>
    <div id="results"></div>
    <div class="under">${!demo&&rows.length?`<button data-share-results>${icon('share')}結果を共有</button><button id="export" aria-label="絞り込み結果をCSV保存">CSV保存</button>`:''}${!demo?'<button class="plain" id="toggle">デモを見る</button>':''}</div>`;
@@ -231,7 +240,7 @@ export function dashboard(el,{rows:source,demo,toggle,go,ready,onSummary}){
   const graph='<section class="panel" id="trend"></section>',rank='<section class="panel" id="rank"></section>';
   if(tab===0){
    out.innerHTML=cards(['count','hours','unique','follows'],ctx)+
-    `<div class="cols"><div class="stack">${graph}${mix}</div>${advice(ctx)}</div>${compare(ctx)}`
+    `<div class="cols overview">${graph}${mix}</div>${advice(ctx)}${compare(ctx)}`
   }else if(tab===1){
    out.innerHTML=`<section class="panel" id="heat"></section><div class="cols">${rank}<div class="stack">${mix}${advice(ctx)}</div></div>`;
    dispose.push(heat(out.querySelector('#heat'),{rows,openRow,state:heatState}))

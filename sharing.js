@@ -1,6 +1,6 @@
 import {dialog,esc,fmt,icon} from './ui.js';
 import {preferred} from './profile.js';
-import {drawCard} from './card.js';
+import {cardPhoto,drawCard} from './card.js';
 
 // No identifiers, query parameters or app state in the link.
 const publicURL='https://mumei-s.github.io/live-analytics/';
@@ -106,9 +106,11 @@ export function shareDialog({mode='link',snapshot,demo,current}){
    preview.textContent=[first,notice?'':card.app,card.subline,notice?card.headline:'',
     ...card.stats.map(({label,value})=>label+'　'+value)].filter(Boolean).join('\n');
    const fail=()=>{canvas.hidden=true;say('画像を作れませんでした。文章はそのまま使えます。')};
-   frame=requestAnimationFrame(()=>{
+   frame=requestAnimationFrame(async()=>{
     if(generation!==id)return;
-    try{drawCard(canvas,card);canvas.hidden=false}catch{return fail()}
+    const photo=await cardPhoto();
+    if(generation!==id||!sheet.open)return;
+    try{drawCard(canvas,card,photo);canvas.hidden=false}catch{return fail()}
     timer=setTimeout(()=>{
      try{canvas.toBlob(blob=>{
       if(id!==generation||!sheet.open)return;

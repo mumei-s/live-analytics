@@ -17,15 +17,16 @@ function draw(canvas,{title,period,unit,total,n,size,segments}){
   if(!ctx)throw Error('canvas');
   const css=getComputedStyle(document.documentElement);
   const theme=(key,fallback)=>css.getPropertyValue('--'+key).trim()||fallback;
-  const ink=theme('text','#f7f6fb'),bg=theme('bg','#0e0e13'),muted=theme('muted','#aaaaba');
-  const accent=theme('pink','#ff68a7'),divider=theme('border','#30303c');
+  const ink=theme('text','#251b21'),bg=theme('panel','#fff'),muted=theme('muted','#685b62');
+  const accent=theme('pink','#b52e62'),divider=theme('border','#ded6d9');
   const family='-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif';
-  const font=(px,weight)=>{ctx.font=weight+' '+px+'px '+family;};
+  const serif=theme('serif','Georgia,"Times New Roman","Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif');
+  const font=(px,weight,face=family)=>{ctx.font=weight+' '+px+'px '+face;};
   const width=text=>ctx.measureText(text).width;
-  function label(text,x,y,space,px,fill=ink,align='left',weight=700){
-    font(px,weight);
+  function label(text,x,y,space,px,fill=ink,align='left',weight=700,face=family){
+    font(px,weight,face);
     const len=width(text);
-    if(len>space)font(Math.max(20,Math.floor(px*space/len)),weight);
+    if(len>space)font(Math.max(20,Math.floor(px*space/len)),weight,face);
     ctx.fillStyle=fill;ctx.textAlign=align;
     ctx.fillText(text,x,y,space);
   }
@@ -36,67 +37,65 @@ function draw(canvas,{title,period,unit,total,n,size,segments}){
   ctx.textBaseline='middle';
   ctx.fillStyle=bg;
   ctx.fillRect(0,0,1200,630);
-  const wash=ctx.createRadialGradient(50,500,0,50,500,620);
-  wash.addColorStop(0,accent+'1a');wash.addColorStop(1,accent+'00');
-  ctx.fillStyle=wash;ctx.fillRect(0,0,1200,630);
-  ctx.lineCap='round';
-  [[-2,10],[-12,15],[-7,8],[-15,10],[-19,-1]].forEach(([a,b],i)=>{
-    line(57+i*10,54+a,0,b-a,accent,7);
-  });
-  label('LIVE ANALYTICS',119,54,294,31,accent,'left',800);
-  label(clean(period),1148,54,704,30,muted,'right',600);
-  label(clean(title),51,124,790,54,ink,'left',800);
-  label('有効 '+fmt(n)+' / '+fmt(size)+'配信',1148,125,283,28,muted,'right',600);
-  line(52,177,1096,0,divider,2);
+  label('LIVE ANALYTICS',52,54,380,38,accent,'left',600,serif);
+  label(clean(period),1148,52,686,27,muted,'right',500);
+  line(52,91,1096,0,ink,2);
+  label(clean(title),52,151,745,52,ink,'left',700,serif);
+  label('有効 '+fmt(n)+' / '+fmt(size)+'配信',1148,153,312,26,muted,'right',500);
 
-  const cx=261,cy=401,r=164,stroke=67,tau=2*Math.PI;
+  const cx=256,cy=398,r=167,stroke=61,tau=2*Math.PI;
   const visible=segments.filter(s=>s.value>0 && s.percent>0);
   ctx.lineCap='butt';
   let angle=-Math.PI/2;
-  // 扇形は渡された構成比のまま描画。小さい区分も隙間で消えないようにする。
+  const wash=ctx.createLinearGradient(cx-150,cy-184,cx+73,cy+177);
+  wash.addColorStop(0,'rgba(255,255,255,.17)');
+  wash.addColorStop(.56,'rgba(255,255,255,0)');
+  wash.addColorStop(1,'rgba(36,18,36,.10)');
+  // 画面と同じ比率、幅、スリット。小さな区分では余白だけを縮める。
   for(const s of visible){
     const sweep=s.percent*tau/100;
-    const gap=visible.length===1?0:Math.min(.010,sweep*.04);
+    const gap=visible.length===1?0:Math.min(.0028*tau,sweep*.04);
     ctx.beginPath();
     ctx.arc(cx,cy,r,angle+gap,angle+sweep-gap);
     ctx.strokeStyle=s.color;ctx.lineWidth=stroke;ctx.stroke();
+    ctx.strokeStyle=wash;ctx.stroke();
     angle+=sweep;
   }
-  label('合計',cx,cy-59,200,27,muted,'center',600);
-  label(number(total),cx,cy,230,62,ink,'center',800);
-  label(clean(unit),cx,cy+59,201,29,muted,'center',600);
+  label(title==='視聴者の内訳'?'延べ人数':'合計',cx,cy-67,200,25,muted,'center',500);
+  label(number(total),cx,cy+4,238,87,ink,'center',400,serif);
+  label(clean(unit),cx,cy+68,206,26,muted,'center',500);
 
-  const step=Math.min(92,396/segments.length);
+  const step=Math.min(109,390/segments.length);
   const first=cy-(segments.length-1)*step/2;
   const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('ja',{granularity:'grapheme'}):null;
   let shortened=false;
   function legend(text,y){
     font(23,650);
-    if(width(text)<=264){label(text,554,y,264,31,ink,'left',650);return;}
+    if(width(text)<=245){label(text,542,y,245,30,ink,'left',600);return;}
     const letters=segmenter?[...segmenter.segment(text)].map(part=>part.segment):Array.from(text);
     const lines=['',''];
     let i=0;
     for(const glyph of letters){
-      if(width(lines[i]+glyph)>264){
+      if(width(lines[i]+glyph)>245){
         if(i===1){
           const end=segmenter?[...segmenter.segment(lines[1])].map(p=>p.segment):Array.from(lines[1]);
-          while(end.length && width(end.join('')+'…')>264)end.pop();
+          while(end.length && width(end.join('')+'…')>245)end.pop();
           lines[1]=end.join('')+'…';shortened=true;break;
         }
         i=1;
       }
       lines[i]+=glyph;
     }
-    lines.forEach((s,j)=>label(s,554,y-13+j*26,264,23,ink,'left',650));
+    lines.forEach((s,j)=>label(s,542,y-13+j*26,245,23,ink,'left',600));
   }
   segments.forEach((s,i)=>{
     const y=first+step*i;
-    if(i)line(506,y-step/2,642,0,divider,1.5);
-    ctx.beginPath();ctx.arc(523,y,11,0,tau);ctx.fillStyle=s.color;ctx.fill();
+    if(i)line(505,y-step/2,643,0,divider,1.5);
+    ctx.beginPath();ctx.arc(515,y,10,0,tau);ctx.fillStyle=s.color;ctx.fill();
     legend(clean(s.label),y);
     const text=s.value==null?'未入力':number(s.value)+clean(unit);
-    label(text,1015,y,179,30,s.value==null?muted:ink,'right');
-    label(s.value==null?'—':percent(s.percent),1148,y,114,30,muted,'right');
+    label(text,975,y,166,27,muted,'right',500);
+    label(s.value==null?'—':percent(s.percent),1148,y+2,149,segments.length>4?38:45,ink,'right',400,serif);
   });
   return shortened;
 }

@@ -322,9 +322,9 @@ def exercise(server, context):
     totals(page, 2, 3)
     page.locator('#theme').click()
     expect(page.locator('#dialog [data-theme]')).to_have_count(16)
-    expect(page.locator('#dialog [data-theme=black-pink]')).to_have_attribute('aria-pressed', 'true')
+    expect(page.locator('#dialog [data-theme=white-pink]')).to_have_attribute('aria-pressed', 'true')
     page.locator('#close').click()
-    expect(page.locator('html')).to_have_attribute('data-theme', 'black-pink')
+    expect(page.locator('html')).to_have_attribute('data-theme', 'white-pink')
     page.locator('#theme').click()
     page.locator('#dialog [data-theme=black-rose]').click()
     expect(page.locator('html')).to_have_attribute('data-surface', 'black')
@@ -358,6 +358,13 @@ def exercise(server, context):
     server.server_close()
     context.set_offline(True)
     page = open_page(controlled=True, offline=True)
+    # Both photo covers must decode without a network after the first install.
+    assert page.evaluate("""() => Promise.all(['studio.webp','console.webp'].map(async name => {
+        const img = new Image();
+        img.src = './' + name;
+        await img.decode();
+        return img.naturalWidth > 0;
+    }))""") == [True, True]
     chart()
     nav('manage')
     totals(page, 2, 3)

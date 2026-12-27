@@ -47,7 +47,7 @@ export function initThemes(){
 
   let saved;
   try { saved = localStorage.getItem(key); } catch {}
-  apply(themes.has(saved) ? saved : legacy.get(saved) || 'black-pink', legacy.has(saved));
+  apply(themes.has(saved) ? saved : legacy.get(saved) || 'white-pink', legacy.has(saved));
   trigger.setAttribute('aria-haspopup', 'dialog');
   trigger.onclick = () => {
     const choices = bases.map(([surface,base])=>{

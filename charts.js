@@ -1,7 +1,8 @@
 import {esc,fmt,dateLabel,metricNames,unitName,units,unitMetric,metricOptions,icon,watchWidth} from './ui.js';
 import {metric} from './metrics.js';
 
-// Keep metric colors consistent across cards, SVG, distributions and canvas.
+// Multiple metrics on the same page use a consistent family of quiet tones.
+// A chart of a single series uses the reader's chosen accent throughout.
 const audienceKeys = new Set(['views','unique','uniqueMean','peak','avg','fresh','repeat','newShare','repeatShare',
  'watchMinutes','avgSeconds','impressions','clicks','retentionStart','retentionEnd','ctr','retention']);
 const followKeys = new Set(['follows','conversion','followRate']);
@@ -9,37 +10,136 @@ const supportKeys = new Set(['gifts','amount','received','giftRate','incomeRate'
 const metricTone = key => audienceKeys.has(key)?'blue':followKeys.has(key)?'green':supportKeys.has(key)?'warn':'pink';
 export const metricColor = key => 'var(--'+metricTone(key)+')';
 
-const price=(n,k,u)=>n==null?'未入力・分析不可':fmt(n)+' '+esc(unitName(k,u));
-const short=n=>n>=1e8?fmt(n/1e8)+'億':n>=1e4?fmt(n/1e4)+'万':fmt(n);
-const nice=n=>{
- const p=Math.pow(10,Math.floor(Math.log10(n||1)));
- return [1,1.25,1.5,2,2.5,3,4,5,6,8,10].find(m=>m*p>=n)*p||n||1
-};
-function ticks(max,step=4){
- let a=[0];
- for(let i=1;i<=step;i++)a.push(max*i/step);
- return a
+const amount=n=>n==null?'未入力':n>0&&n<1e-6?String(n):fmt(n);
+const price=(n,k,u)=>n==null?'未入力・分析不可':amount(n)+' '+unitName(k,u);
+const compact=n=>n>=1e16?n.toExponential(1):n>=1e12?fmt(n/1e12)+'兆':n>=1e8?fmt(n/1e8)+'億':n>=1e4?fmt(n/1e4)+'万':n>0&&n<.001?n.toExponential(1):fmt(n);
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+
+// The step, not just the maximum, is a round number. Counts never acquire
+// fractional tick labels; small decimal measurements keep their own scale.
+function axis(max,bands,whole=false){
+ if(!max)return {hi:1,ticks:[0,1]};
+ const target=max/bands,mag=10**Math.floor(Math.log10(target));
+ if(!mag)return {hi:max,ticks:[0,max]};
+ const steps=[1,1.25,1.5,2,2.5,3,4,5,6,8,10].map(n=>n*mag);
+ const step=steps.find(n=>n>=target&&(!whole||Number.isInteger(n)))??1;
+ const count=Math.ceil(max/step),hi=count*step;
+ return {hi,ticks:Array.from({length:count+1},(_,i)=>i*step)}
 }
-function xyText(x,y,t,align='middle'){
- return `<text x="${x}" y="${y}" text-anchor="${align}" fill="var(--muted)" font-size="11">${esc(t)}</text>`
+const barKeys=new Set(['comments','reactions','gifts','amount','received','follows','fresh','repeat']);
+const wholeKeys=new Set(['unique','views','peak','fresh','repeat','follows','comments','reactions','gifts','received',
+ 'chatters','gifters','impressions','clicks','retentionStart','retentionEnd']);
+
+// The same controls work with keyboard or screen-reader gestures on either plot.
+function cursor(plot,label,size,index,seek,open){
+ plot.tabIndex=0;
+ plot.setAttribute('role','slider');
+ plot.setAttribute('aria-label',label);
+ plot.setAttribute('aria-valuemin','1');
+ plot.setAttribute('aria-valuemax',String(size));
+ plot.onkeydown=e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const i=index();
+  const pos={ArrowLeft:i-1,ArrowRight:i+1,ArrowDown:i-1,ArrowUp:i+1,Home:0,End:size-1};
+  if(e.key==='Enter'){e.preventDefault();open()}
+  else if(Object.hasOwn(pos,e.key)){e.preventDefault();seek(clamp(pos[e.key],0,size-1))}
+ };
+ return text=>{
+  plot.setAttribute('aria-valuenow',String(index()+1));
+  plot.setAttribute('aria-valuetext',text);
+ }
 }
-// One point per session. No line is drawn across a missing measurement.
-// Large data sets are drawn in windows, never resampled for calculations.
+
+let sequence=0;
+function tag(x,y,text,anchor='middle',active=false){
+ return `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="var(--${active?'pink':'muted'})" font-size="11" font-weight="${active?700:450}">${esc(text)}</text>`
+}
+
+// Date labels retain the current position and exclude neighbours that would
+// overlap it. Sessions occupy equal slots, not a continuous time axis.
+function timelineLabels(rows,x,slot,h,soloDay){
+ const dates=rows.map(r=>soloDay?r.start.slice(11,16):r.start.slice(5,10).replace('-','/'));
+ if(rows.length===1)return tag(x(0),h-4,dates[0],'middle',true);
+ const n=rows.length,last=n-1,span=x(last)-x(0);
+ const every=Math.min(last,Math.max(1,Math.floor(span/60)));
+ const visible=[slot];
+ for(let j=0;j<=every;j++){
+  const i=Math.round(last*j/every);
+  if(visible.every(k=>Math.abs(x(i)-x(k))>=46))visible.push(i)
+ }
+ return visible.sort((a,b)=>a-b).map(i=>tag(x(i),h-4,dates[i],'middle',i===slot)).join('')
+}
+
+// One point per session. End the stroke and fill separately at every gap.
+// Isolated observations remain visible even in very dense windows.
+function trace(vals,x,y,bottom,shade){
+ let path='',first=0,out='';
+ for(let i=0;i<=vals.length;i++){
+  if(vals[i]!=null){
+   if(!path)first=i;
+   path+=(path?'L':'M')+x(i)+' '+y(vals[i])
+  }else if(path){
+   if(i-first===1){
+    out+=`<circle cx="${x(first)}" cy="${y(vals[first])}" r="2.8" fill="var(--pink)"/>`;
+   }else{
+    out+=`<path d="${path}V${bottom}H${x(first)}Z" fill="url(#${shade})"/>
+     <path d="${path}" fill="none" stroke="var(--pink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    // Keep the individual points legible when there is room for them.
+    if(x(1)-x(0)>25)for(let k=first;k<i;k++){
+     out+=`<circle cx="${x(k)}" cy="${y(vals[k])}" r="2.4" fill="var(--pink)"/>`
+    }
+   }
+   path=''
+  }
+ }
+ return out
+}
+
+function columns(vals,x,y,bottom,width,selected,shade){
+ return vals.map((v,i)=>{
+  if(v==null)return '';
+  const color=i===selected?'var(--pink)':`url(#${shade})`;
+  // A measured zero is a tick on the baseline. A missing observation has no mark.
+  const height=bottom-y(v);
+  return `<rect x="${x(i)-width/2}" y="${height?y(v):bottom-.6}" width="${width}" height="${height||1.2}"
+   rx="${Math.min(3,width*.24)}" fill="${color}"/>`
+ }).join('')
+}
+
+// Keep the selected value in a separate margin so it never covers the data.
+function readout(px,py,value,w,left,base,bars){
+ const number=amount(value);
+ if(value==null)return tag(clamp(px,21,w-21),18,number,'middle',true);
+ const size=clamp(Math.floor((w-left-10)/(number.length*.65)),12,19);
+ const half=Math.ceil(number.length*size*.32)+1;
+ const mid=clamp(px,half+1,w-half-1);
+ return `<text x="${mid}" y="19" text-anchor="middle" font-size="${size}" font-weight="650"
+  letter-spacing="-.025em" fill="var(--pink)">${esc(number)}</text>
+ <path d="M${mid} 25 L${px} 32 V${py}" stroke="var(--pink)" stroke-opacity=".55" fill="none" ${bars?'stroke-dasharray="2 3"':''}/>
+ ${bars?'':`
+  <path d="M${px} ${py} V${base}" stroke="var(--pink)" stroke-opacity=".32"/>
+  <circle cx="${px}" cy="${py}" r="10" fill="var(--pink)" fill-opacity=".12"/>
+  <circle cx="${px}" cy="${py}" r="5" fill="var(--panel)" stroke="var(--pink)" stroke-width="2.4"/>`}`
+}
+
+// Large data sets are drawn in windows; calculations still use every session.
 export function trend(el,{rows,initial='unique',openRow}){
  const kinds=['unique','views','peak','avg','fresh','repeat','follows','comments','reactions','gifts','amount','received','conversion','followRate','giftRate','incomeRate','watchMinutes','avgSeconds','chatters','gifters','impressions','clicks','retentionStart','retentionEnd','ctr','retention','chatterRate','gifterRate'];
  let key=initial,index=rows.length-1,start,last,geometry;
  const unitList=units(rows),u=unitList[0]||'';
+ const shade='trend-tone-'+(++sequence);
  el.innerHTML=`<div class="between charttop"><h2>配信ごとの推移</h2><select aria-label="推移の指標">${metricOptions(kinds,key)}</select></div>
- <div class="muted chartlegend"></div><div class="plot"></div>
+ <div class="muted chartlegend"></div><div class="plot" style="touch-action:pan-y pinch-zoom;user-select:none"></div>
  <div class="chartpoint"><button aria-label="一つ前の配信">‹</button><button class="pointinfo"></button><button aria-label="一つ後の配信">›</button></div>
  <div class="pagegraph"></div>`;
  const $=s=>el.querySelector(s);
  const plot=$('.plot'),legend=$('.chartlegend'),pager=$('.pagegraph'),info=$('.pointinfo');
  const [prev,,next]=el.querySelectorAll('.chartpoint button');
+ const announce=cursor(plot,'配信ごとの推移',rows.length,()=>index,seek,()=>openRow(rows[index]));
+ el.style.setProperty('--metric','var(--pink)');
  let data;
  function change(){
   key=$('select').value;
-  el.style.setProperty('--metric',metricColor(key));
   data=rows.map(r=>metric(r,key));
   const disabled=unitMetric(key)&&unitList.length>1;
   plot.hidden=disabled||!data.some(n=>n!=null);
@@ -50,114 +150,130 @@ export function trend(el,{rows,initial='unique',openRow}){
  }
  function paint(){
   if(!el.isConnected)return;
-  const width=el.clientWidth-parseFloat(getComputedStyle(el).paddingLeft)*2;
-  const w=Math.max(200,Math.floor(width)),h=w<440?180:222;
-  const size=Math.min(120,Math.max(12,Math.floor((w-56)/9)));
-  start=Math.max(0,rows.length-size)-Math.floor((rows.length-1-index)/size)*size;
-  last=Math.min(rows.length,start+size);
-  start=Math.max(0,start);
+  const w=Math.max(200,plot.clientWidth),h=w<440?200:238;
+  const size=Math.min(120,Math.max(12,Math.floor((w-56)/10)));
+  last=rows.length-Math.floor((rows.length-1-index)/size)*size;
+  start=Math.max(0,last-size);
   prev.disabled=index===0;next.disabled=index===rows.length-1;
-  const r=rows[index];
-  info.innerHTML=`<span>${dateLabel(r.start)}<small>${esc(r.title||r.kind||'タイトルなし')}</small></span><b>${price(data[index],key,r.unit)}</b>${icon('arrow')}`;
+  const r=rows[index],value=price(data[index],key,r.unit);
+  info.innerHTML=`<span>${dateLabel(r.start)}<small>${esc(r.title||r.kind||'タイトルなし')}</small></span><b>${esc(value)}</b>${icon('arrow')}`;
   if(plot.hidden)return;
-  const vals=data.slice(start,last),n=last-start;
-  const count=vals.filter(v=>v!=null).length;
-  const bars=['comments','reactions','gifts','amount','received','follows','fresh','repeat'].includes(key);
-  const hi=nice(Math.max(...vals.map(v=>v??0))||1),left=w<350?43:52,right=w-18,top=14,bottom=h-25;
-  const scale=(right-left)/Math.max(n-1,1);
-  const x=i=>n===1?(left+right)/2:left+scale*i;
+  announce(dateLabel(r.start)+'、'+metricNames[key]+' '+value);
+  const vals=data.slice(start,last),n=last-start,selected=index-start;
+  const count=vals.filter(v=>v!=null).length,bars=barKeys.has(key);
+  const {hi,ticks}=axis(Math.max(...vals.map(v=>v??0)),5,wholeKeys.has(key));
+  const left=Math.max(30,Math.ceil(Math.max(...ticks.map(t=>compact(t).length))*7.6)+12);
+  const right=w-19,top=37,bottom=h-25;
+  const inset=bars?Math.min(16,(right-left)/(2*n)):0;
+  const scale=(right-left-2*inset)/Math.max(n-1,1);
+  const x=i=>n===1?(left+right)/2:left+inset+scale*i;
   const y=v=>bottom-(v/hi)*(bottom-top);
   const soloDay=rows[start].start.slice(0,10)===rows[last-1].start.slice(0,10);
-  legend.innerHTML=`<span><i class="dot"></i>${esc(unitName(key,u))} · 有効 ${count}/${n}配信</span><span>開始${soloDay?'時刻':'日'}順</span>`;
-  const labels=Math.min(n,Math.max(2,Math.floor(w/85)));
-  let svg=`<defs><linearGradient id="fade" x2="0" y2="1"><stop offset="0%" stop-color="var(--metric)" stop-opacity=".27"/><stop offset="100%" stop-color="var(--metric)" stop-opacity=".015"/></linearGradient></defs>`;
-  for(const v of ticks(hi,hi<4&&Number.isInteger(hi)?hi:4)){
-   svg+=`<path d="M${left} ${y(v)}H${right}" stroke="var(--border)" stroke-dasharray="3 4"/>`+xyText(left-7,y(v)+4,short(v),'end')
+  legend.innerHTML=`<span>単位 ${esc(unitName(key,u))}　有効 ${count}/${n}配信</span><span>開始${soloDay?'時刻':'日'}順</span>`;
+  let svg=`<defs><linearGradient id="${shade}" x1="0" y1="${top}" x2="0" y2="${bottom}" gradientUnits="userSpaceOnUse">
+   <stop stop-color="var(--pink)" stop-opacity="${bars ? .78 : .24}"/>
+   <stop offset="1" stop-color="var(--pink)" stop-opacity="${bars ? .38 : 0}"/></linearGradient></defs>`;
+  for(const v of ticks){
+   svg+=`<path d="M${left} ${y(v)}H${right}" stroke="var(--border)" stroke-opacity="${v ? .58 : 1}"/>`+tag(left-9,y(v)+4,compact(v),'end')
   }
-  for(let j=0;j<labels;j++){
-   const k=Math.round((n-1)*j/Math.max(1,labels-1)),t=rows[start+k].start;
-   svg+=xyText(x(k),h-4,soloDay?t.slice(11,16):t.slice(5,10).replace('-','/'))
-  }
-  if(!bars){
-   let path='',a=0;
-   for(let i=0;i<=n;i++){
-    if(vals[i]!=null){
-     if(!path)a=i;
-     path+=(path?' L':'M')+x(i)+' '+y(vals[i]);
-    }else if(path){
-     svg+=`<path d="${path} V${bottom} H${x(a)} Z" fill="url(#fade)"/><path d="${path}" fill="none" stroke="var(--metric)" stroke-width="2.5" stroke-linejoin="round"/>`;
-     path='';
-    }
-   }
-  }
-  vals.forEach((v,i)=>{
-   if(v==null)return;
-   const bw=Math.max(3,Math.min(25,scale*.58));
-   svg+=bars?`<rect x="${x(i)-bw/2}" y="${y(v)-.5}" width="${bw}" height="${Math.max(1,bottom-y(v))}" rx="${Math.min(3,bw/4)}" fill="var(--metric)" opacity="${i+start===index?1:.8}"/>`:
-    `<circle cx="${x(i)}" cy="${y(v)}" r="${scale<12?2.6:3.8}" fill="var(--metric)" stroke="var(--panel)" stroke-width="1.3"/>`
-  });
-  const s=index-start;
-  svg+=`<path d="M${x(s)} ${top}V${bottom}" stroke="var(--muted)" stroke-dasharray="3 3"/>`;
-  if(vals[s]!=null)svg+=`<circle cx="${x(s)}" cy="${y(vals[s])}" r="5" fill="var(--panel)" stroke="var(--metric)" stroke-width="3"/>`;
+  svg+=timelineLabels(rows.slice(start,last),x,selected,h,soloDay);
+  svg+=bars?columns(vals,x,y,bottom,n===1?28:Math.min(28,scale*.64),selected,shade):trace(vals,x,y,bottom,shade);
+  svg+=readout(x(selected),y(vals[selected]??0),vals[selected],w,left,bottom,bars);
   plot.innerHTML=`<svg width="100%" viewBox="0 0 ${w} ${h}" aria-hidden="true">${svg}</svg>`;
-  geometry={w,left,scale};
+  geometry={w,left:x(0),scale};
   pager.innerHTML=rows.length<=size?'':`<button ${start===0?'disabled':''}>‹ 前の区間</button><span>${start+1}–${last} / ${rows.length}</span><button ${last===rows.length?'disabled':''}>次の区間 ›</button>`;
   pager.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>seek(i?last:start-1))
  }
  function seek(i){
-  i=Math.max(0,Math.min(rows.length-1,i));
+  i=clamp(i,0,rows.length-1);
   if(i!==index){index=i;paint()}
  }
- plot.onclick=e=>{
+ function point(e){
   const rect=plot.getBoundingClientRect();
+  if(!geometry||!rect.width||last-start===1)return;
   const i=Math.round(((e.clientX-rect.left)/rect.width*geometry.w-geometry.left)/geometry.scale);
-  seek(Math.min(last-1,Math.max(start,start+i)))
+  seek(clamp(start+i,start,last-1))
+ }
+ plot.onclick=point;
+ let drag;
+ plot.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  drag={x:e.clientX,y:e.clientY};
+  plot.setPointerCapture(e.pointerId)
  };
+ plot.onpointermove=e=>{
+  if(!drag||!e.isPrimary||!plot.hasPointerCapture(e.pointerId))return;
+  if(!drag.sliding){
+   const dx=Math.abs(e.clientX-drag.x),dy=Math.abs(e.clientY-drag.y);
+   if(Math.max(dx,dy)<5)return;
+   if(dx<dy){drag=null;return}
+   drag.sliding=true
+  }
+  point(e)
+ };
+ plot.onlostpointercapture=()=>{drag=null};
  prev.onclick=()=>seek(index-1);next.onclick=()=>seek(index+1);
  info.onclick=()=>openRow(rows[index]);$('select').onchange=change;
  change();
  return watchWidth(el,paint)
 }
 
-// Plot only measured pairs, retain every point in the underlying list and selection.
+// Plot only measured pairs, retaining every point in the list and selection.
 export function scatter(el,{rows,openRow}){
  const pairs=rows.map(row=>({row,x:metric(row,'hours'),y:metric(row,'follows')})).filter(p=>p.x!=null&&p.y!=null);
- el.innerHTML=`<h2>配信時間と新規フォロー</h2><p class="muted">横軸は時間、縦軸は人数。1点が1配信 · 有効 ${pairs.length}/${rows.length}配信</p>`;
+ el.innerHTML=`<h2>配信時間と新規フォロー</h2><p class="muted">1点が1配信　有効 ${pairs.length}/${rows.length}配信</p>`;
  if(!pairs.length){el.insertAdjacentHTML('beforeend','<p class="no-value">分析不可・未入力</p>');return}
- el.insertAdjacentHTML('beforeend','<canvas class="scatter" aria-label="配信時間とフォロー人数の散布図"></canvas><div class="between"><select aria-label="散布図の配信"></select><button>詳細 →</button></div>');
- const plot=el.querySelector('canvas'),select=el.querySelector('select');
- const hiX=nice(pairs.reduce((v,p)=>Math.max(v,p.x),0)),hiY=nice(pairs.reduce((v,p)=>Math.max(v,p.y),1));
+ el.insertAdjacentHTML('beforeend','<div class="between muted chartlegend"></div><canvas class="scatter"></canvas><div class="between"><select aria-label="散布図の配信"></select><button>詳細 →</button></div>');
+ const plot=el.querySelector('canvas'),select=el.querySelector('select'),legend=el.querySelector('.chartlegend');
+ const hours=axis(pairs.reduce((v,p)=>Math.max(v,p.x),0),4),people=axis(pairs.reduce((v,p)=>Math.max(v,p.y),0),4,true);
  let index=pairs.length-1,g;
+ const open=()=>openRow(pairs[index].row);
+ const announce=cursor(plot,'配信時間とフォロー人数の散布図',pairs.length,()=>index,seek,open);
+ const caption=p=>dateLabel(p.row.start)+' · '+fmt(p.x)+'時間 / '+fmt(p.y)+'人';
  function paint(){
   const w=plot.clientWidth,h=plot.clientHeight,d=Math.min(2,devicePixelRatio||1);
+  if(!plot.isConnected||!w||!h)return;
   plot.width=w*d;plot.height=h*d;
   const c=plot.getContext('2d'),style=getComputedStyle(plot),color=v=>style.getPropertyValue('--'+v).trim();
   c.scale(d,d);
-  c.font='11px Arial';c.textAlign='right';c.textBaseline='middle';
-  const x=v=>46+(w-66)*v/hiX,y=v=>h-26-(h-40)*v/hiY;
+  c.font='11px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif';
+  c.textAlign='right';c.textBaseline='middle';
+  const labels=people.ticks.map(compact);
+  const left=Math.max(...labels.map(t=>c.measureText(t).width),19)+11,right=w-25,top=14,bottom=h-27;
+  const x=v=>left+(right-left)*(v/hours.hi),y=v=>bottom-(bottom-top)*(v/people.hi);
   g={x,y};
-  for(const t of ticks(hiY,3)){
-   c.fillStyle=color('border');c.fillRect(46,y(t),w-66,1);
-   c.fillStyle=color('muted');c.fillText(short(t),40,y(t))
+  const border=color('border'),accent=color('pink'),muted=color('muted');
+  for(const t of people.ticks){
+   c.globalAlpha=t ? .58 : 1;c.fillStyle=border;c.fillRect(left,y(t),right-left,1);
+   c.globalAlpha=1;c.fillStyle=muted;c.fillText(compact(t),left-9,y(t))
   }
   c.textAlign='center';
-  for(const t of ticks(hiX,3))c.fillText(short(t),x(t),h-10);
+  for(const t of hours.ticks)c.fillText(compact(t),x(t),h-8,Math.min(46,(right-left)/(hours.ticks.length-1)-6));
+  const selected=pairs[index],px=x(selected.x),py=y(selected.y);
+  c.fillStyle=accent;c.globalAlpha=.35;
+  c.fillRect(left,py,px-left,1);c.fillRect(px,py,1,bottom-py);
   function point(p,r){c.beginPath();c.arc(x(p.x),y(p.y),r,0,2*Math.PI);c.fill()}
-  c.fillStyle=color(metricTone('follows'));c.globalAlpha=.62;
-  for(const p of pairs)point(p,4);
-  c.globalAlpha=1;
-  c.fillStyle=color('text');point(pairs[index],7);
-  c.fillStyle=color('panel');point(pairs[index],5.5);
-  c.fillStyle=color(metricTone('follows'));point(pairs[index],4);
-  select.value=String(index)
+  const radius=pairs.length>200?2.5:4;
+  c.globalAlpha=pairs.length>200 ? .25 : .48;
+  for(const p of pairs)point(p,radius);
+  c.globalAlpha=.14;point(selected,11);
+  c.globalAlpha=1;point(selected,6);
+  c.fillStyle=color('panel');point(selected,4);
+  c.fillStyle=accent;point(selected,2.3);
+  // Readings remain visible when the native select truncates on a phone.
+  legend.innerHTML=`<span>横軸　<b style="color:var(--pink)">${fmt(selected.x)} 時間</b></span>
+   <span>縦軸　<b style="color:var(--pink)">${fmt(selected.y)} 人</b></span>`;
+  select.value=String(index);announce(caption(selected))
  }
- select.innerHTML=pairs.map(({row,x,y},i)=>`<option value="${i}">${dateLabel(row.start).slice(5)} · ${fmt(x)}時間 / ${fmt(y)}人</option>`).join('');
- select.onchange=()=>{index=Number(select.value);paint()};
- el.querySelector('button').onclick=()=>openRow(pairs[index].row);
+ function seek(i){if(index!==i){index=i;paint()}}
+ select.innerHTML=pairs.map((p,i)=>`<option value="${i}">${esc(caption(p))}</option>`).join('');
+ select.onchange=()=>seek(Number(select.value));
+ el.querySelector('button').onclick=open;
  plot.onclick=e=>{
-  let min=Infinity;
-  pairs.forEach((p,i)=>{const v=(g.x(p.x)-e.offsetX)**2+(g.y(p.y)-e.offsetY)**2;if(v<min){index=i;min=v}});
-  paint()
+  if(!g)return;
+  let min=Infinity,nearest=index;
+  pairs.forEach((p,i)=>{const v=(g.x(p.x)-e.offsetX)**2+(g.y(p.y)-e.offsetY)**2;if(v<min){nearest=i;min=v}});
+  seek(nearest)
  };
  const stop=watchWidth(plot,paint);
  const theme=new MutationObserver(paint);theme.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});

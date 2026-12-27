@@ -79,10 +79,11 @@ function go(name='dash',id){
  $('dialog').close();
  if(name!=='dash')demo=false;
  current=name;snapshot=null;
+ $('main').dataset.page=name;
  const row=rows.find(r=>r.id===id);
  const active=name==='edit'?'new':name==='replay'?'history':name;
  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===active?'page':'false'));
- $('main').innerHTML=(name==='dash'?'':`<div class="titlebar"><h1>${labels[name]}</h1>${name==='replay'?'<button data-go="history">履歴に戻る</button>':'<span class="minor">日本時間 · JST</span>'}</div>`)+'<div id="view"></div>';
+ $('main').innerHTML=(name==='dash'?'':`<div class="titlebar section-title"><h1>${labels[name]}</h1>${name==='replay'?'<button data-go="history">履歴に戻る</button>':'<span class="minor">日本時間 · JST</span>'}</div>`)+'<div id="view"></div>';
  view=$('view');
  const ctx={rows,row,go,commit,demo};
  if(name==='new'||name==='edit')editor(view,ctx);

@@ -41,6 +41,7 @@ def exercise(pw, browser, server, device):
     expect(p.locator('html')).to_have_class('apple')
     expect(p.locator('[rel=apple-touch-icon]')).to_have_attribute('sizes','180x180')
     expect(p.locator('meta[name=apple-mobile-web-app-capable]')).to_have_attribute('content','yes')
+    expect(p.locator('html')).to_have_attribute('data-theme','white-pink')
     sizes(p,"welcome")
     p.locator('#home').tap()
     expect(p.locator('dialog[open]')).to_contain_text('ウェブアプリとして開く')

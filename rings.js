@@ -7,17 +7,29 @@ const dimensions={audience:'視聴者',kind:'企画',slot:'時間帯',weekday:'�
 const keys=['follows','hours','count','unique','fresh','comments','gifts','amount','received'];
 const show=value=>value>0&&value<1e-6?String(value):fmt(value);
 const pct=value=>value==null?'—':value>0&&value<.01?'0.01%未満':value<100&&value>99.99?'99.99%超':fmt(value)+'%';
+const pctLabel=value=>{
+ const text=pct(value);
+ return text.endsWith('%')?`<b>${text.slice(0,-1)}<span>%</span></b>`:`<b class="mix-limit">${text}</b>`
+};
 const change=v=>v!=null&&Math.abs(v)<1e-10?'0 pt':v==null?'—':(v>0?'+':v<0?'−':'')+(v!==0&&Math.abs(v)<.01?'0.01未満':fmt(Math.abs(v)))+' pt';
 const periodText=p=>p?.from?p.from.replaceAll('-','/')+' – '+p.to.replaceAll('-','/'):'全期間';
 
-// Generate coordinates from exact fractions. Small sectors are not inflated.
+// Use exact arc lengths. A small optical gap on either side of a boundary
+// shrinks with tiny slices. Selection is marked outside the equal-width arcs.
 function sector(angle,fraction,i){
  if(!(fraction>0))return '';
  const start=angle*Math.PI*2,end=(angle+fraction)*Math.PI*2;
- const x=t=>100+80*Math.sin(t),y=t=>100-80*Math.cos(t);
- const attrib=`data-sector="${i}" class="mix-s${i}"`;
- if(fraction>=1)return `<circle ${attrib} cx="100" cy="100" r="80"/>`;
- return `<path ${attrib} d="M${x(start)} ${y(start)} A80 80 0 ${fraction>.5?1:0} 1 ${x(end)} ${y(end)}"/>`
+ const gap=fraction>=1?0:Math.min(.04,.0028/fraction);
+ function arc(radius,attrs){
+  const point=t=>(100+radius*Math.sin(t))+' '+(100-radius*Math.cos(t));
+  if(fraction>=1)return `<circle ${attrs} cx="100" cy="100" r="${radius}"/>`;
+  return `<path ${attrs} d="M${point(start)} A${radius} ${radius} 0 ${fraction>.5?1:0} 1 ${point(end)}" pathLength="1" stroke-dasharray="${1-2*gap} 1" stroke-dashoffset="-${gap}"/>`
+ }
+ const color=`<defs><linearGradient id="mix-tone-${i}" class="mix-s${i}" gradientUnits="userSpaceOnUse" x1="28" y1="10" x2="135" y2="184">
+   <stop/><stop offset=".56"/><stop offset="1"/>
+  </linearGradient></defs>`;
+ return color + arc(80,`data-sector="${i}" class="mix-s${i}" stroke="url(#mix-tone-${i})"`)
+   + arc(99,`class="mix-track mix-s${i}"`)
 }
 
 function drill(part,unit,openRow,audience,group){
@@ -78,17 +90,17 @@ export function mountRing(el,ctx,state,openRow,demo){
    angle+=p;return shape
   }).join('');
   const full=show(total);
-  const number=full.length>12 ? total.toLocaleString('ja-JP',{notation:'compact',maximumFractionDigits:2}) : full;
-  const hint=audience?'両方が記録され、合計が正の配信が対象です。配信をまたぐ同一人物の重複は不明です。':
-   state.group==='slot'?'開始時刻で3時間ごとに分類します（日本時間）。':state.group==='weekday'?'配信開始日の曜日で分類します（日本時間）。':'';
-  body.innerHTML=`<p class="mix-caption minor">${valid}　·　${esc(label)}</p>
+  const number=full.length>10 ? total.toLocaleString('ja-JP',{notation:'compact',maximumFractionDigits:2}) : full;
+  const hint=audience?'両方に記録があり、合計が1人以上の配信を集計。配信をまたぐ個人の重複は不明です。':
+   state.group==='slot'?'開始時刻で3時間ごとに分類（日本時間）。':state.group==='weekday'?'配信開始日の曜日で分類（日本時間）。':'';
+  body.innerHTML=`<p class="mix-caption minor"><span>${esc(label)}</span><span>${valid}</span></p>
    ${chartable?`<div class="mix-plot"><div class="mix-wheel">
-     <svg viewBox="0 0 200 200" role="img" aria-label="${esc(label)}の円グラフ。下の項目から詳細を確認できます。">${routes}</svg>
-     <div class="mix-total"><small>${audience?'延べ人数':'合計'}</small><strong data-ring-total title="${full}" style="font-size:${Math.max(13,Math.min(26,145/number.length))}px">${number}</strong><span>${esc(suffix)}</span></div>
+     <svg viewBox="-2 -2 204 204" role="img" aria-label="${esc(label)}の円グラフ。項目を選ぶと詳細を確認できます。">${routes}</svg>
+     <div class="mix-total"><small>${audience?'延べ人数':'合計'}</small><strong data-ring-total title="${full}" style="--mix-size:${Math.min(21,110/number.length)}cqi">${number}</strong><span>${esc(suffix)}</span></div>
     </div>`:`<p class="no-value">${total===0?'合計 0 '+esc(suffix)+' のため構成比を計算できません。':'分析不可・未入力'+(audience?'。新規・リピーターの両方が必要です。':'')}</p>`}
     ${n?`<div class="mix-list">${segments.map((s,i)=>`<button data-slice="${i}" class="mix-s${i}" aria-pressed="false">
      <i></i><span>${esc(s.label)}<small>${s.value==null?'未入力':show(s.value)+' '+esc(suffix)}</small></span>
-     <b>${pct(s.percent)}</b></button>`).join('')}</div>`:''}
+     ${pctLabel(s.percent)}</button>`).join('')}</div>`:''}
    ${chartable?'</div>':''}
    ${chartable&&full!==number?`<p class="minor">合計 ${full} ${esc(suffix)}</p>`:''}
    ${n?'<div data-mix-info></div>':''}
@@ -101,10 +113,11 @@ export function mountRing(el,ctx,state,openRow,demo){
    paths.forEach(path=>path.classList.toggle('active',+path.dataset.sector===index));
    const paired=chartable&&s.timeShare!=null&&!['hours','count'].includes(state.key)&&segments.length>1;
    const bar=(k,v)=>`<div class="mix-ratio"><span>${k}</span><i><i style="width:${v}%"></i></i><b>${pct(v)}</b></div>`;
-   info.innerHTML=`<div class="between"><b>${esc(s.label)}</b><small>有効 ${s.n}/${s.size}配信</small></div>
+   info.className='mix-s'+index+(!paired&&s.delta==null?' mix-compact':'');
+   info.innerHTML=`<div class="between mix-which"><b>${esc(s.label)}</b>${audience?'':`<small>有効 ${s.n}/${s.size}配信</small>`}</div>
     ${paired?`${bar(metricNames[state.key],s.percent)}${bar('配信時間',s.timeShare)}
-     <p class="minor">配信時間の割合との差　<b>${change(s.percent-s.timeShare)}</b></p>`:''}
-    ${s.delta==null?'':`<p class="minor">前期からの変化　<b>${change(s.delta)}</b><br>前期 ${periodText(ctx.prior)}</p>`}
+     <p class="mix-change"><span>配信時間の割合との差</span><b>${change(s.percent-s.timeShare)}</b></p>`:''}
+    ${s.delta==null?'':`<p class="mix-change"><span>前期からの変化<small>${periodText(ctx.prior)}</small></span><b>${change(s.delta)}</b></p>`}
     <button class="link-btn" data-mix-open>対象の配信を見る ${icon('arrow')}</button>`;
    $('[data-mix-open]').onclick=()=>drill(s,suffix,openRow,audience,state.group);
   }

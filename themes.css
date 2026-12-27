@@ -7,8 +7,8 @@
 }
 :root[data-surface=white],.palette-column[data-surface=white]{
   color-scheme:light;
-  --bg:#faf9fb;--panel:#ffffff;--sub:#f5f2f6;--border:#e1d9e3;
-  --text:#25212b;--muted:#62576a;--accentink:#ffffff;
+  --bg:#faf9fb;--panel:#ffffff;--sub:#faf6f7;--border:#e9e2e5;
+  --text:#2a2127;--muted:#716369;--accentink:#ffffff;
   --pink:#ae285b;--blue:#465e80;--green:#306453;--warn:#795728;
 }
 :root[data-surface=white] .danger{color:#a02b42;border-color:#c88b97}
